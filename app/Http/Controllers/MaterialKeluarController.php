@@ -2,19 +2,33 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Core\Services\AccessControlService;
+use App\Domain\Core\Services\AuditService;
+use App\Domain\Logistics\Models\Warehouse;
+use App\Domain\Logistics\Services\StockMutationService;
+use App\Http\Requests\StoreMaterialKeluarRequest;
 use App\Models\Material;
 use App\Models\MaterialKeluar;
 use App\Models\Proyek;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\Gate;
 
 class MaterialKeluarController extends Controller
 {
+    public function __construct(
+        private readonly StockMutationService $stockMutationService,
+        private readonly AccessControlService $accessControlService,
+        private readonly AuditService $auditService
+    ) {
+    }
     public function index(Request $request)
     {
-        $items = MaterialKeluar::with(['material', 'proyek'])
+        Gate::authorize('viewAny', MaterialKeluar::class);
+
+        $accessibleProyekIds = $request->user()->accessibleProyekIds();
+
+        $items = MaterialKeluar::with(['material', 'proyek', 'warehouse'])
+            ->when($accessibleProyekIds !== null, fn ($q) => $q->whereIn('proyek_id', $accessibleProyekIds))
             ->when($request->q, fn ($q) => $q->where('no_referensi', 'like', "%{$request->q}%"))
             ->when($request->material_id, fn ($q) => $q->where('material_id', $request->material_id))
             ->when($request->proyek_id, fn ($q) => $q->where('proyek_id', $request->proyek_id))
@@ -27,40 +41,41 @@ class MaterialKeluarController extends Controller
         return view('material-keluar.index', compact('items'));
     }
 
-    public function create()
+    public function create(Request $request)
     {
-        $materials = Material::orderBy('nama')->get();
-        $proyeks   = Proyek::where('status', 'aktif')->orderBy('nama')->get();
+        Gate::authorize('create', MaterialKeluar::class);
 
-        return view('material-keluar.create', compact('materials', 'proyeks'));
+        $materials = Material::orderBy('nama')->get();
+        $warehouses = Warehouse::where('is_active', true)->orderBy('nama')->get();
+        $proyekQuery = Proyek::where('status', 'aktif')->orderBy('nama');
+        $this->accessControlService->scopeProyeksQuery($proyekQuery, $request->user());
+        $proyeks = $proyekQuery->get();
+
+        return view('material-keluar.create', compact('materials', 'proyeks', 'warehouses'));
     }
 
-    public function store(Request $request)
+    public function store(StoreMaterialKeluarRequest $request)
     {
-        $data = $request->validate([
-            'material_id' => ['required', 'exists:materials,id'],
-            'proyek_id'   => ['required', 'exists:proyeks,id'],
-            'jumlah'      => ['required', 'integer', 'min:1'],
-            'tanggal'     => ['required', 'date'],
-            'keterangan'  => ['nullable', 'string'],
-        ]);
+        Gate::authorize('create', MaterialKeluar::class);
 
-        $material = Material::findOrFail($data['material_id']);
-
-        if ($material->stok < $data['jumlah']) {
-            throw ValidationException::withMessages([
-                'jumlah' => "Stok tidak mencukupi. Sisa stok {$material->nama} saat ini: {$material->stok} {$material->satuan}.",
-            ]);
+        $validated = $request->validated();
+        if (! $request->user()->canAccessProyek((int) $validated['proyek_id'])) {
+            abort(403, 'Anda tidak memiliki akses untuk mengeluarkan material ke proyek ini.');
         }
 
-        DB::transaction(function () use ($data, $request) {
-            $data['no_referensi'] = 'OUT-' . now()->format('Ymd') . '-' . Str::upper(Str::random(4));
-            $data['user_id'] = $request->user()?->id;
+        $outbound = $this->stockMutationService->recordOutbound(
+            $validated,
+            $request->user()?->id
+        );
 
-            MaterialKeluar::create($data);
-
-            Material::where('id', $data['material_id'])->decrement('stok', $data['jumlah']);
-        });
+        $this->auditService->log(
+            'material_keluar.created',
+            $outbound,
+            null,
+            $outbound->toArray(),
+            $outbound->proyek_id,
+            $request->user()
+        );
 
         return redirect()->route('material-keluar.index')
             ->with('success', 'Material keluar berhasil dicatat dan stok telah diperbarui.');
@@ -68,6 +83,8 @@ class MaterialKeluarController extends Controller
 
     public function show(MaterialKeluar $material_keluar)
     {
+        Gate::authorize('view', $material_keluar);
+
         $material_keluar->load(['material', 'proyek', 'user']);
 
         return view('material-keluar.show', ['item' => $material_keluar]);
@@ -75,6 +92,8 @@ class MaterialKeluarController extends Controller
 
     public function edit(MaterialKeluar $material_keluar)
     {
+        Gate::authorize('update', $material_keluar);
+
         $materials = Material::orderBy('nama')->get();
         $proyeks   = Proyek::orderBy('nama')->get();
 
@@ -83,42 +102,31 @@ class MaterialKeluarController extends Controller
 
     public function update(Request $request, MaterialKeluar $material_keluar)
     {
-        $data = $request->validate([
-            'material_id' => ['required', 'exists:materials,id'],
-            'proyek_id'   => ['required', 'exists:proyeks,id'],
-            'jumlah'      => ['required', 'integer', 'min:1'],
-            'tanggal'     => ['required', 'date'],
-            'keterangan'  => ['nullable', 'string'],
-        ]);
+        Gate::authorize('update', $material_keluar);
 
-        DB::transaction(function () use ($data, $material_keluar) {
-            // Kembalikan stok lama dulu supaya perhitungan ketersediaan akurat.
-            Material::where('id', $material_keluar->material_id)->increment('stok', $material_keluar->jumlah);
-
-            $material = Material::findOrFail($data['material_id']);
-            if ($material->stok < $data['jumlah']) {
-                throw ValidationException::withMessages([
-                    'jumlah' => "Stok tidak mencukupi. Sisa stok {$material->nama} saat ini: {$material->stok} {$material->satuan}.",
-                ]);
-            }
-
-            $material_keluar->update($data);
-
-            Material::where('id', $data['material_id'])->decrement('stok', $data['jumlah']);
-        });
-
-        return redirect()->route('material-keluar.index')
-            ->with('success', 'Material keluar berhasil diperbarui.');
+        return redirect()->route('material-keluar.index');
     }
 
     public function destroy(MaterialKeluar $material_keluar)
     {
-        DB::transaction(function () use ($material_keluar) {
-            Material::where('id', $material_keluar->material_id)->increment('stok', $material_keluar->jumlah);
-            $material_keluar->delete();
-        });
+        Gate::authorize('delete', $material_keluar);
 
-        return redirect()->route('material-keluar.index')
-            ->with('success', 'Data material keluar berhasil dihapus dan stok dikembalikan.');
+        return redirect()->route('material-keluar.index');
+    }
+
+    public function reverse(Request $request, MaterialKeluar $material_keluar)
+    {
+        if (! $request->user()->hasPermission('logistics.reverse')) {
+            abort(403, 'Anda tidak memiliki izin membatalkan/reversal transaksi.');
+        }
+
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'max:500'],
+        ]);
+
+        $this->stockMutationService->reverseOutbound($material_keluar, $data['reason'], $request->user());
+
+        return redirect()->route('material-keluar.show', $material_keluar)
+            ->with('success', "Transaksi {$material_keluar->no_referensi} berhasil di-reverse dan stok dikembalikan.");
     }
 }

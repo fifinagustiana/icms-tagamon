@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\ExportLaporanRequest;
 use App\Models\Material;
 use App\Models\MaterialKeluar;
 use App\Models\MaterialMasuk;
@@ -16,15 +17,22 @@ class LaporanController extends Controller
     {
         $dari   = $request->tanggal_dari ?? now()->startOfMonth()->toDateString();
         $sampai = $request->tanggal_sampai ?? now()->toDateString();
+        $accessibleProyekIds = $request->user()?->accessibleProyekIds();
 
         $masuk = MaterialMasuk::with(['material', 'supplier', 'proyek'])
             ->whereBetween('tanggal', [$dari, $sampai])
+            ->when($accessibleProyekIds !== null, function ($q) use ($accessibleProyekIds) {
+                $q->where(function ($sub) use ($accessibleProyekIds) {
+                    $sub->whereNull('proyek_id')->orWhereIn('proyek_id', $accessibleProyekIds);
+                });
+            })
             ->when($request->material_id, fn ($q) => $q->where('material_id', $request->material_id))
             ->orderBy('tanggal')
             ->get();
 
         $keluar = MaterialKeluar::with(['material', 'proyek'])
             ->whereBetween('tanggal', [$dari, $sampai])
+            ->when($accessibleProyekIds !== null, fn ($q) => $q->whereIn('proyek_id', $accessibleProyekIds))
             ->when($request->material_id, fn ($q) => $q->where('material_id', $request->material_id))
             ->orderBy('tanggal')
             ->get();
@@ -47,28 +55,36 @@ class LaporanController extends Controller
      *   composer require barryvdh/laravel-dompdf   -> untuk export PDF
      *   composer require maatwebsite/excel         -> untuk export Excel
      */
-    public function export(Request $request)
+    public function export(ExportLaporanRequest $request)
     {
-        $request->validate([
-            'format' => ['required', 'in:pdf,excel'],
-        ]);
+        $validated = $request->validated();
 
-        $dari   = $request->tanggal_dari ?? now()->startOfMonth()->toDateString();
-        $sampai = $request->tanggal_sampai ?? now()->toDateString();
+        $dari       = $validated['tanggal_dari'] ?? now()->startOfMonth()->toDateString();
+        $sampai     = $validated['tanggal_sampai'] ?? now()->toDateString();
+        $materialId = $validated['material_id'] ?? null;
+        $accessibleProyekIds = $request->user()?->accessibleProyekIds();
 
         $masuk = MaterialMasuk::with(['material', 'supplier', 'proyek'])
             ->whereBetween('tanggal', [$dari, $sampai])
+            ->when($accessibleProyekIds !== null, function ($q) use ($accessibleProyekIds) {
+                $q->where(function ($sub) use ($accessibleProyekIds) {
+                    $sub->whereNull('proyek_id')->orWhereIn('proyek_id', $accessibleProyekIds);
+                });
+            })
+            ->when($materialId, fn ($q) => $q->where('material_id', $materialId))
             ->orderBy('tanggal')
             ->get();
 
         $keluar = MaterialKeluar::with(['material', 'proyek'])
             ->whereBetween('tanggal', [$dari, $sampai])
+            ->when($accessibleProyekIds !== null, fn ($q) => $q->whereIn('proyek_id', $accessibleProyekIds))
+            ->when($materialId, fn ($q) => $q->where('material_id', $materialId))
             ->orderBy('tanggal')
             ->get();
 
         $filename = 'laporan-material-' . $dari . '_sampai_' . $sampai;
 
-        if ($request->format === 'pdf') {
+        if ($validated['format'] === 'pdf') {
             // Perlu: composer require barryvdh/laravel-dompdf
             $pdf = \Pdf::loadView('laporan.pdf', compact('masuk', 'keluar', 'dari', 'sampai'));
 

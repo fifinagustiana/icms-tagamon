@@ -2,11 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Core\Services\AuditService;
 use App\Models\Supplier;
 use Illuminate\Http\Request;
 
 class SupplierController extends Controller
 {
+    public function __construct(
+        private readonly AuditService $auditService
+    ) {
+    }
     public function index(Request $request)
     {
         $suppliers = Supplier::when($request->q, function ($q) use ($request) {
@@ -35,7 +40,9 @@ class SupplierController extends Controller
             'alamat'        => ['nullable', 'string'],
         ]);
 
-        Supplier::create($data);
+        $supplier = Supplier::create($data);
+
+        $this->auditService->log('supplier.created', $supplier, null, $supplier->toArray(), null, $request->user());
 
         return redirect()->route('data-supplier.index')
             ->with('success', 'Supplier berhasil ditambahkan.');
@@ -63,19 +70,25 @@ class SupplierController extends Controller
             'alamat'        => ['nullable', 'string'],
         ]);
 
+        $old = $data_supplier->only(['nama', 'kontak_person', 'telepon', 'email', 'alamat']);
         $data_supplier->update($data);
+
+        $this->auditService->log('supplier.updated', $data_supplier, $old, $data, null, $request->user());
 
         return redirect()->route('data-supplier.index')
             ->with('success', 'Supplier berhasil diperbarui.');
     }
 
-    public function destroy(Supplier $data_supplier)
+    public function destroy(Request $request, Supplier $data_supplier)
     {
         if ($data_supplier->materialMasuks()->exists()) {
             return back()->with('error', 'Supplier tidak bisa dihapus karena memiliki riwayat material masuk.');
         }
 
+        $old = $data_supplier->toArray();
         $data_supplier->delete();
+
+        $this->auditService->log('supplier.deleted', null, $old, null, null, $request->user());
 
         return redirect()->route('data-supplier.index')
             ->with('success', 'Supplier berhasil dihapus.');

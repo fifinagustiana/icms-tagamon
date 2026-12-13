@@ -2,11 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Core\Services\AuditService;
 use App\Models\KategoriMaterial;
 use Illuminate\Http\Request;
 
 class KategoriMaterialController extends Controller
 {
+    public function __construct(
+        private readonly AuditService $auditService
+    ) {
+    }
     public function index(Request $request)
     {
         $kategoris = KategoriMaterial::withCount('materials')
@@ -30,7 +35,9 @@ class KategoriMaterialController extends Controller
             'deskripsi' => ['nullable', 'string'],
         ]);
 
-        KategoriMaterial::create($data);
+        $kategori = KategoriMaterial::create($data);
+
+        $this->auditService->log('kategori_material.created', $kategori, null, $kategori->toArray(), null, $request->user());
 
         return redirect()->route('kategori-material.index')
             ->with('success', 'Kategori material berhasil ditambahkan.');
@@ -55,19 +62,25 @@ class KategoriMaterialController extends Controller
             'deskripsi' => ['nullable', 'string'],
         ]);
 
+        $old = $kategori_material->only(['nama', 'deskripsi']);
         $kategori_material->update($data);
+
+        $this->auditService->log('kategori_material.updated', $kategori_material, $old, $data, null, $request->user());
 
         return redirect()->route('kategori-material.index')
             ->with('success', 'Kategori material berhasil diperbarui.');
     }
 
-    public function destroy(KategoriMaterial $kategori_material)
+    public function destroy(Request $request, KategoriMaterial $kategori_material)
     {
         if ($kategori_material->materials()->exists()) {
             return back()->with('error', 'Kategori tidak bisa dihapus karena masih dipakai oleh material.');
         }
 
+        $old = $kategori_material->toArray();
         $kategori_material->delete();
+
+        $this->auditService->log('kategori_material.deleted', null, $old, null, null, $request->user());
 
         return redirect()->route('kategori-material.index')
             ->with('success', 'Kategori material berhasil dihapus.');

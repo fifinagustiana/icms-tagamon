@@ -24,6 +24,15 @@
 
         <div class="grid sm:grid-cols-2 gap-5">
             <div>
+                <label class="form-label">Gudang Asal</label>
+                <select name="warehouse_id" class="form-select">
+                    @foreach($warehouses as $wh)
+                        <option value="{{ $wh->id }}" @selected(old('warehouse_id') == $wh->id)>{{ $wh->kode }} — {{ $wh->nama }}</option>
+                    @endforeach
+                </select>
+                @error('warehouse_id') <p class="form-error">{{ $message }}</p> @enderror
+            </div>
+            <div>
                 <label class="form-label">Proyek Tujuan</label>
                 <select name="proyek_id" class="form-select" required>
                     <option value="">Pilih proyek</option>
@@ -35,11 +44,11 @@
                 <p class="text-xs text-[var(--muted)] mt-1">Hanya menampilkan proyek berstatus aktif.</p>
             </div>
             <div>
-                <label class="form-label">Jumlah</label>
-                <input type="number" min="1" name="jumlah" value="{{ old('jumlah') }}" class="form-input" required>
+                <label class="form-label">Jumlah (mendukung desimal)</label>
+                <input type="number" step="0.001" min="0.001" name="jumlah" value="{{ old('jumlah') }}" class="form-input" required>
                 @error('jumlah') <p class="form-error">{{ $message }}</p> @enderror
             </div>
-            <div class="sm:col-span-2">
+            <div>
                 <label class="form-label">Tanggal</label>
                 <input type="date" name="tanggal" value="{{ old('tanggal', now()->toDateString()) }}" class="form-input" required>
                 @error('tanggal') <p class="form-error">{{ $message }}</p> @enderror

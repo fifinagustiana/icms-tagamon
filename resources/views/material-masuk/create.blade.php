@@ -24,6 +24,15 @@
 
         <div class="grid sm:grid-cols-2 gap-5">
             <div>
+                <label class="form-label">Gudang Penerima</label>
+                <select name="warehouse_id" class="form-select">
+                    @foreach($warehouses as $wh)
+                        <option value="{{ $wh->id }}" @selected(old('warehouse_id') == $wh->id)>{{ $wh->kode }} — {{ $wh->nama }}</option>
+                    @endforeach
+                </select>
+                @error('warehouse_id') <p class="form-error">{{ $message }}</p> @enderror
+            </div>
+            <div>
                 <label class="form-label">Supplier</label>
                 <select name="supplier_id" class="form-select" required>
                     <option value="">Pilih supplier</option>
@@ -44,9 +53,14 @@
                 @error('proyek_id') <p class="form-error">{{ $message }}</p> @enderror
             </div>
             <div>
-                <label class="form-label">Jumlah</label>
-                <input type="number" min="1" name="jumlah" value="{{ old('jumlah') }}" class="form-input" required>
+                <label class="form-label">Jumlah (mendukung desimal)</label>
+                <input type="number" step="0.001" min="0.001" name="jumlah" value="{{ old('jumlah') }}" class="form-input" required>
                 @error('jumlah') <p class="form-error">{{ $message }}</p> @enderror
+            </div>
+            <div>
+                <label class="form-label">Harga Satuan Historis (Rp, opsional)</label>
+                <input type="number" step="0.01" min="0" name="unit_price" value="{{ old('unit_price') }}" class="form-input" placeholder="Default dari harga master">
+                @error('unit_price') <p class="form-error">{{ $message }}</p> @enderror
             </div>
             <div>
                 <label class="form-label">Tanggal</label>

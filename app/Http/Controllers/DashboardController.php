@@ -2,53 +2,120 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Finance\Services\CostControlService;
+use App\Models\Material;
+use App\Models\MaterialKeluar;
+use App\Models\MaterialMasuk;
+use App\Models\Proyek;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
 class DashboardController extends Controller
 {
-    public function index()
+    public function __construct(
+        private readonly CostControlService $costControlService
+    ) {
+    }
+
+    public function index(Request $request)
     {
-        // Ganti query dummy di bawah ini dengan Eloquent model kamu,
-        // misal: Material::count(), MaterialMasuk::whereDate('created_at', today())->count(), dst.
+        $today = Carbon::today();
+        $user = $request->user();
+        $accessibleProyekIds = $user?->accessibleProyekIds();
+
+        $masukBase = MaterialMasuk::query()
+            ->when($accessibleProyekIds !== null, function ($q) use ($accessibleProyekIds) {
+                $q->where(function ($sub) use ($accessibleProyekIds) {
+                    $sub->whereNull('proyek_id')->orWhereIn('proyek_id', $accessibleProyekIds);
+                });
+            });
+
+        $keluarBase = MaterialKeluar::query()
+            ->when($accessibleProyekIds !== null, fn ($q) => $q->whereIn('proyek_id', $accessibleProyekIds));
 
         $stats = [
-            'total_material'  => 128,
-            'masuk_hari_ini'  => 14,
-            'keluar_hari_ini' => 9,
-            'stok_menipis'    => 6,
+            'total_material'  => Material::count(),
+            'masuk_hari_ini'  => (clone $masukBase)->whereDate('tanggal', $today)->count(),
+            'keluar_hari_ini' => (clone $keluarBase)->whereDate('tanggal', $today)->count(),
+            'stok_menipis'    => Material::menipis()->count(),
         ];
 
         // 7 hari terakhir untuk grafik arus material
-        $chartLabels = collect(range(6, 0))->map(
-            fn ($i) => Carbon::now()->subDays($i)->translatedFormat('D')
-        )->toArray();
-        $chartMasuk  = [12, 19, 8, 15, 22, 6, 4];
-        $chartKeluar = [8, 14, 10, 9, 17, 3, 2];
+        $chartLabels = [];
+        $chartMasuk  = [];
+        $chartKeluar = [];
 
-        $lowStock = [
-            ['nama' => 'Besi Beton 10mm',    'sisa' => 8,  'min' => 30, 'satuan' => 'batang'],
-            ['nama' => 'Semen Portland 40kg','sisa' => 22, 'min' => 50, 'satuan' => 'sak'],
-            ['nama' => 'Pasir Cor',           'sisa' => 4,  'min' => 15, 'satuan' => 'm³'],
-            ['nama' => 'Cat Dasar Besi',      'sisa' => 6,  'min' => 20, 'satuan' => 'kaleng'],
-        ];
+        for ($i = 6; $i >= 0; $i--) {
+            $date = Carbon::today()->subDays($i);
+            $chartLabels[] = $date->translatedFormat('D');
+            $chartMasuk[]  = (int) (clone $masukBase)->whereDate('tanggal', $date)->sum('jumlah');
+            $chartKeluar[] = (int) (clone $keluarBase)->whereDate('tanggal', $date)->sum('jumlah');
+        }
 
-        $proyekAktif = [
-            ['nama' => 'Pembangunan Ruko Cihampelas', 'progress' => 68],
-            ['nama' => 'Renovasi Gudang Rancaekek',    'progress' => 41],
-            ['nama' => 'Jalan Akses Site Soreang',     'progress' => 85],
-        ];
+        // Peringatan stok menipis (maksimal 5 item terendah)
+        $lowStock = Material::menipis()
+            ->orderBy('stok')
+            ->limit(5)
+            ->get()
+            ->map(fn ($m) => [
+                'nama'   => $m->nama,
+                'sisa'   => $m->stok,
+                'min'    => $m->stok_minimum,
+                'satuan' => $m->satuan,
+            ])
+            ->toArray();
 
-        $riwayat = [
-            ['tipe' => 'masuk',  'material' => 'Besi Beton 12mm',     'jumlah' => '50 batang', 'proyek' => 'Ruko Cihampelas',  'waktu' => '09:12'],
-            ['tipe' => 'keluar', 'material' => 'Semen Portland 40kg', 'jumlah' => '30 sak',    'proyek' => 'Gudang Rancaekek', 'waktu' => '09:40'],
-            ['tipe' => 'keluar', 'material' => 'Pasir Cor',           'jumlah' => '3 m³',      'proyek' => 'Jalan Soreang',    'waktu' => '10:05'],
-            ['tipe' => 'masuk',  'material' => 'Cat Dasar Besi',      'jumlah' => '24 kaleng', 'proyek' => 'Ruko Cihampelas',  'waktu' => '11:20'],
-            ['tipe' => 'masuk',  'material' => 'Paku 5cm',            'jumlah' => '15 kg',     'proyek' => 'Gudang Rancaekek', 'waktu' => '13:02'],
-        ];
+        // Proyek aktif (progres resmi berbasis measurement fisik terverifikasi — Rule #13)
+        $proyekAktif = Proyek::where('status', 'aktif')
+            ->when($accessibleProyekIds !== null, fn ($q) => $q->whereIn('id', $accessibleProyekIds))
+            ->latest()
+            ->limit(4)
+            ->get()
+            ->map(fn ($p) => [
+                'nama'     => $p->nama,
+                'progress' => $p->officialPhysicalProgress(),
+            ])
+            ->toArray();
+
+        // Riwayat transaksi terbaru (gabungan MaterialMasuk & MaterialKeluar)
+        $latestMasuk = (clone $masukBase)->with(['material', 'proyek', 'supplier'])
+            ->latest('tanggal')
+            ->latest('id')
+            ->limit(5)
+            ->get()
+            ->map(fn ($m) => [
+                'tipe'      => 'masuk',
+                'material'  => $m->material->nama ?? '-',
+                'jumlah'    => $m->jumlah . ' ' . ($m->material->satuan ?? ''),
+                'proyek'    => optional($m->proyek)->nama ?? (optional($m->supplier)->nama ?? '-'),
+                'waktu'     => $m->created_at ? $m->created_at->format('H:i') : $m->tanggal->format('d/m'),
+                'timestamp' => $m->created_at ?? $m->tanggal,
+            ]);
+
+        $latestKeluar = (clone $keluarBase)->with(['material', 'proyek'])
+            ->latest('tanggal')
+            ->latest('id')
+            ->limit(5)
+            ->get()
+            ->map(fn ($k) => [
+                'tipe'      => 'keluar',
+                'material'  => $k->material->nama ?? '-',
+                'jumlah'    => $k->jumlah . ' ' . ($k->material->satuan ?? ''),
+                'proyek'    => optional($k->proyek)->nama ?? '-',
+                'waktu'     => $k->created_at ? $k->created_at->format('H:i') : $k->tanggal->format('d/m'),
+                'timestamp' => $k->created_at ?? $k->tanggal,
+            ]);
+
+        $riwayat = $latestMasuk->concat($latestKeluar)
+            ->sortByDesc('timestamp')
+            ->take(5)
+            ->values()
+            ->toArray();
+
+        $executive = $this->costControlService->executivePortfolioSummary($accessibleProyekIds);
 
         return view('dashboard', compact(
-            'stats', 'chartLabels', 'chartMasuk', 'chartKeluar', 'lowStock', 'proyekAktif', 'riwayat'
+            'stats', 'chartLabels', 'chartMasuk', 'chartKeluar', 'lowStock', 'proyekAktif', 'riwayat', 'executive'
         ));
     }
 }
