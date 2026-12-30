@@ -144,7 +144,39 @@
 
 </div>
 
-@if(isset($executive))
+@if(session('demo_sprint') === '2')
+<!-- SPRINT 2 DEMO SCOPE BANNER -->
+<div class="card p-5 bg-white border-2 border-amber-200 mb-7">
+    <div class="flex items-center justify-between flex-wrap gap-3 mb-4 pb-3 border-b border-slate-100">
+        <div>
+            <span class="badge bg-amber-100 text-amber-900 border border-amber-300 text-[10px] mb-1">PRESENTASI PROGRESS SPRINT 2 — KELOMPOK 22</span>
+            <h3 class="font-display font-extrabold text-sm sm:text-base text-slate-900">Ringkasan Modul Sprint 1 &amp; Sprint 2 (Proyek, RAB, Pengadaan &amp; Multi-Gudang)</h3>
+            <p class="text-xs text-slate-500">Fokus demo: Autentikasi RBAC/PBAC, Kontrak Proyek, WBS/BOQ/RAB/Gantt, Alur MR &rarr; PO &rarr; GRN/QC, serta Mutasi Stok &amp; Reversal</p>
+        </div>
+        <a href="{{ url('/dashboard?demo_sprint=all') }}" class="btn-outline !py-1.5 !px-3 text-xs">Tampilkan Semua Fitur</a>
+    </div>
+    @if(isset($executive))
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <span class="text-[10px] font-bold uppercase text-slate-500 block">Proyek Aktif</span>
+            <strong class="text-slate-900 text-sm">{{ $executive['active_projects_count'] }} Proyek</strong>
+        </div>
+        <div class="p-3 rounded-xl bg-blue-50/60 border border-blue-200">
+            <span class="text-[10px] font-bold uppercase text-blue-700 block">RAB Approved</span>
+            <strong class="text-blue-900 text-sm">Rp {{ number_format($executive['total_budget'], 0, ',', '.') }}</strong>
+        </div>
+        <div class="p-3 rounded-xl bg-amber-50/60 border border-amber-200">
+            <span class="text-[10px] font-bold uppercase text-amber-700 block">Open Commitment PO</span>
+            <strong class="text-amber-900 text-sm">Rp {{ number_format($executive['total_commitment'], 0, ',', '.') }}</strong>
+        </div>
+        <div class="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200">
+            <span class="text-[10px] font-bold uppercase text-emerald-700 block">Antrean Approval</span>
+            <strong class="text-emerald-900 text-sm">{{ $executive['pending_approvals'] }} Dokumen Pending</strong>
+        </div>
+    </div>
+    @endif
+</div>
+@elseif(isset($executive))
 <!-- EXECUTIVE CROSS-DOMAIN ICMS SUMMARY -->
 <div class="card p-5 bg-white border border-slate-200 mb-7">
     <div class="flex items-center justify-between flex-wrap gap-2 mb-4 pb-3 border-b border-slate-100">

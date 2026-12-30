@@ -486,5 +486,15 @@ class FullSystemIntegrationTest extends TestCase
         $this->get(route('dashboard'))
             ->assertOk()
             ->assertSee($proyek->nama);
+
+        // Verify Sprint 2 Demo Mode hides Sprint 3 sidebar links without breaking full mode
+        $this->get('/dashboard?demo_sprint=2')
+            ->assertOk()
+            ->assertSee('PRESENTASI PROGRESS SPRINT 2')
+            ->assertDontSee('Alat Berat &amp; Penugasan', false);
+
+        $this->get('/dashboard?demo_sprint=all')
+            ->assertOk()
+            ->assertSee('Ringkasan Eksekutif ICMS');
     }
 }

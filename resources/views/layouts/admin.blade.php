@@ -422,7 +422,11 @@
                     <span>Master Material &amp; Supplier</span>
                 </a>
 
-                @if(auth()->user()?->hasPermission('equipment.manage') || auth()->user()?->hasPermission('execution.manage') || auth()->user()?->hasPermission('execution.verify'))
+                @php
+                    $isSprint2Mode = session('demo_sprint') === '2';
+                @endphp
+
+                @if(! $isSprint2Mode && (auth()->user()?->hasPermission('equipment.manage') || auth()->user()?->hasPermission('execution.manage') || auth()->user()?->hasPermission('execution.verify')))
                     <p class="nav-group-label flex items-center gap-1.5 mt-3">
                         <span class="text-[#F59E0B]">▪</span>
                         Alat Berat &amp; Lapangan
@@ -443,15 +447,15 @@
 
                 <p class="nav-group-label flex items-center gap-1.5 mt-3">
                     <span class="text-[#DC2626]">▪</span>
-                    Keuangan, Laporan &amp; Akses
+                    {{ $isSprint2Mode ? 'Persetujuan & Akses' : 'Keuangan, Laporan & Akses' }}
                 </p>
-                @if(auth()->user()?->hasPermission('finance.manage'))
+                @if(! $isSprint2Mode && auth()->user()?->hasPermission('finance.manage'))
                     <a href="{{ route('finance.cost-control.index') }}" class="nav-link {{ request()->is('finance*') ? 'active' : '' }}">
                         @include('partials.icon', ['name'=>'grid', 'class'=>'w-4 h-4 text-[#6366F1]'])
                         <span>Biaya Proyek &amp; Tagihan</span>
                     </a>
                 @endif
-                @if(auth()->user()?->hasPermission('reports.view'))
+                @if(! $isSprint2Mode && auth()->user()?->hasPermission('reports.view'))
                     <a href="{{ url('/laporan') }}" class="nav-link {{ request()->is('laporan*') ? 'active' : '' }}">
                         @include('partials.icon', ['name'=>'file-text', 'class'=>'w-4 h-4 text-[#D97706]'])
                         <span>Laporan Material</span>
@@ -480,8 +484,14 @@
                 </a>
             </nav>
 
-            <!-- FOOTER LOGOUT -->
-            <div class="p-3.5 border-t border-[#E2E8F0] bg-[#FFFFFF]">
+            <!-- FOOTER LOGOUT & DEMO MODE SWITCHER -->
+            <div class="p-3.5 border-t border-[#E2E8F0] bg-[#FFFFFF] space-y-1.5">
+                @if(session('demo_sprint') === '2')
+                    <a href="{{ url('/dashboard?demo_sprint=all') }}" class="flex items-center justify-between px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-800 hover:bg-amber-100">
+                        <span>📌 Mode Demo Sprint 2</span>
+                        <span class="underline">Tampil Semua</span>
+                    </a>
+                @endif
                 <form method="POST" action="{{ url('/logout') }}">
                     @csrf
                     <button type="submit" class="nav-link w-full text-left text-red-600 hover:bg-red-50 hover:text-red-700 rounded-lg font-bold">
