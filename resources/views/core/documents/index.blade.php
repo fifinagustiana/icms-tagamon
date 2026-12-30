@@ -4,6 +4,11 @@
 @section('subtitle', 'Arsip terpusat kontrak, gambar kerja, BOQ, RAB, izin K3, dan dokumen pendukung')
 
 @section('content')
+@include('partials.module-tabs', ['tabs' => [
+    ['label' => 'User & Akses Proyek', 'url' => route('core.users.index'), 'active' => false, 'visible' => auth()->user()?->hasPermission('core.users.manage')],
+    ['label' => 'Dokumen Proyek', 'url' => route('core.documents.index'), 'active' => true, 'visible' => auth()->user()?->hasPermission('core.documents.view')],
+    ['label' => 'Audit Trail', 'url' => route('core.audit-logs.index'), 'active' => false, 'visible' => auth()->user()?->hasPermission('core.audit.view')],
+]])
 <div class="grid lg:grid-cols-3 gap-6">
     @if(auth()->user()->hasPermission('core.documents.manage'))
         <div class="card p-5 bg-white h-fit">

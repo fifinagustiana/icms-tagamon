@@ -73,12 +73,12 @@ class IcmsComprehensiveDemoSeeder extends Seeder
 
         $roles = Role::all()->keyBy('code');
 
-        // 1. Users (>= 11 total active/demo accounts)
+        // 1. Streamlined 4 Core User Accounts
         $admin = User::firstOrCreate(
             ['email' => 'admin@gmail.com'],
             [
-                'name' => 'Admin Logistik',
-                'jabatan' => 'Administrator Sistem & Logistik',
+                'name' => 'Admin Sistem',
+                'jabatan' => 'Admin Sistem',
                 'is_active' => true,
                 'password' => Hash::make('password'),
             ]
@@ -86,47 +86,24 @@ class IcmsComprehensiveDemoSeeder extends Seeder
         if (isset($roles[Role::SUPER_ADMIN])) {
             $admin->roles()->syncWithoutDetaching([$roles[Role::SUPER_ADMIN]->id]);
         }
-        $director = User::where('email', 'director@tagamon.co.id')->firstOrFail();
         $pm = User::where('email', 'pm@tagamon.co.id')->firstOrFail();
         $site = User::where('email', 'site@tagamon.co.id')->firstOrFail();
         $gudang = User::where('email', 'gudang@tagamon.co.id')->firstOrFail();
-        $procurement = User::where('email', 'procurement@tagamon.co.id')->firstOrFail();
-        $finance = User::where('email', 'finance@tagamon.co.id')->firstOrFail();
 
-        $extraUsers = [
-            ['email' => 'hse@tagamon.co.id', 'name' => 'Fajar Nugroho, ST', 'jabatan' => 'QC / HSE Officer', 'role' => 'qc_hse_officer', 'telepon' => '0812-2201-1001'],
-            ['email' => 'equipment@tagamon.co.id', 'name' => 'Hendra Wijaya', 'jabatan' => 'Equipment Coordinator', 'role' => 'equipment_coordinator', 'telepon' => '0812-2201-1002'],
-            ['email' => 'site2@tagamon.co.id', 'name' => 'Raka Maulana, ST', 'jabatan' => 'Site Engineer Jalan & Jembatan', 'role' => 'site_engineer', 'telepon' => '0812-2201-1003'],
-            ['email' => 'pm2@tagamon.co.id', 'name' => 'Ir.Bagus Santika', 'jabatan' => 'Senior Project Manager', 'role' => 'project_manager', 'telepon' => '0812-2201-1004'],
-        ];
-
-        $createdExtraUsers = [];
-        foreach ($extraUsers as $uData) {
-            $u = User::firstOrCreate(
-                ['email' => $uData['email']],
-                [
-                    'name' => $uData['name'],
-                    'jabatan' => $uData['jabatan'],
-                    'telepon' => $uData['telepon'],
-                    'is_active' => true,
-                    'password' => Hash::make('password'),
-                ]
-            );
-            if (isset($roles[$uData['role']])) {
-                $u->roles()->syncWithoutDetaching([$roles[$uData['role']]->id]);
-            }
-            $createdExtraUsers[$uData['email']] = $u;
-        }
-        $hse = $createdExtraUsers['hse@tagamon.co.id'];
-        $equipCoord = $createdExtraUsers['equipment@tagamon.co.id'];
-        $site2 = $createdExtraUsers['site2@tagamon.co.id'];
-        $pm2 = $createdExtraUsers['pm2@tagamon.co.id'];
+        // Map domain roles cleanly onto the 4 core accounts
+        $director = $pm;
+        $procurement = $gudang;
+        $finance = $pm;
+        $hse = $site;
+        $equipCoord = $gudang;
+        $site2 = $site;
+        $pm2 = $pm;
 
         $roleActors = [
             'project_manager' => $pm,
-            'finance_controller' => $finance,
-            'project_director' => $director,
-            'procurement_officer' => $procurement,
+            'finance_controller' => $pm,
+            'project_director' => $pm,
+            'procurement_officer' => $gudang,
         ];
 
         $approveAll = function (ApprovalRequest $req, string $comment) use ($approvalService, $roleActors): void {
@@ -242,7 +219,7 @@ class IcmsComprehensiveDemoSeeder extends Seeder
         ];
 
         $proyeks = [];
-        $allTeamUsers = [$pm, $pm2, $site, $site2, $gudang, $procurement, $hse, $equipCoord];
+        $allTeamUsers = [$pm, $site, $gudang];
 
         foreach ($proyekConfigs as $idx => $cfg) {
             $proyek = null;
@@ -720,10 +697,9 @@ class IcmsComprehensiveDemoSeeder extends Seeder
 
                 $poApp = $procurementService->submitPoForApproval($po, $procurement);
                 if ($i < 8) {
-                    $approveAll($poApp, 'Disetujui penuh untuk rilis Purchase Order ke vendor.');
-                } else {
-                    $approveFirstStepOnly($poApp, 'Verifikasi awal PM selesai, menunggu Finance Controller.');
+                    $approveAll($poApp, 'Disetujui oleh Project Manager untuk rilis Purchase Order ke vendor.');
                 }
+                // PO ke-9 tetap berstatus pending untuk contoh di Pusat Persetujuan
                 $purchaseOrders[] = $po->fresh('items');
             } elseif ($i === 9) {
                 // Pending MR in Approval Inbox

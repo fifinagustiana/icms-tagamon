@@ -2,8 +2,8 @@
 ## Integrated Construction Management System (ICMS)
 ### PT Tagamon Artha Selaras — Bandung, Jawa Barat
 **Mata Kuliah:** Capstone Project  
-**Versi Dokumen:** 2.0  
-**Tanggal Pembaruan:** 14 Desember 2026  
+**Versi Dokumen:** 2.1 (Capstone Streamlined Edition)  
+**Tanggal Pembaruan:** 30 Desember 2026  
 **Status Dokumen:** Final (Diimplementasikan & Terverifikasi)  
 
 ---
@@ -21,7 +21,7 @@
 | **Frontend Stack** | Blade Engine, Tailwind CSS, Vite, Alpine.js, Chart.js |
 | **Database** | MySQL 8.x (InnoDB Engine dengan Foreign Key Constraints & Pessimistic Locking) |
 | **Ekspor Dokumen** | PDF (`barryvdh/laravel-dompdf`), Excel (`maatwebsite/excel`) |
-| **Aktor Utama** | Multi-Role Enterprise (9 Role RBAC + Akses Proyek PBAC) |
+| **Aktor Utama** | **4 Role Utama Capstone** (`Admin Sistem`, `Project Manager`, `Staff Gudang & Pengadaan`, `Site Engineer / Lapangan`) + Akses Proyek PBAC |
 
 ---
 
@@ -44,21 +44,18 @@
 
 ---
 
-## 4. Aktor Sistem & Kontrol Akses (RBAC + PBAC)
+## 4. Aktor Sistem & Kontrol Akses (RBAC + PBAC — Edisi Ringkas 4 Role)
 
-Akses dikontrol melalui kombinasi **9 Role (`roles`)**, **39 Permission (`permissions`)**, dan penugasan proyek (**`project_users`**):
+Untuk menjaga bobot enterprise sekaligus kemudahan demo Capstone, akses utama dikonsolidasikan menjadi **4 Role Utama** (tabel role tetap menyimpan 9 definisi role untuk kompatibilitas, sedangkan operasional harian & demo menggunakan 4 role berikut) serta penugasan proyek (**`project_users`**):
 
 | Role Code | Nama Role | Kewenangan & Tanggung Jawab Utama |
 | :--- | :--- | :--- |
-| `super_admin` | Super Admin | Akses penuh seluruh modul, konfigurasi user/role/akses proyek, approval, audit log, dan dokumen lintas seluruh proyek. |
-| `project_director` | Project Director | Visibilitas lintas seluruh proyek (`projects.view_all`), Executive Dashboard, aktivasi/approval akhir addendum kontrak, revisi RAB, PO bernilai besar, dan verifikasi eksekusi. |
-| `project_manager` | Project Manager | Mengelola proyek yang ditugaskan, membuat kontrak & addendum, engineering, verifikasi Daily Report & opname progres fisik, dan approval tahap awal MR/PO/Addendum. |
-| `site_engineer` | Site Engineer | Menyusun WBS, BOQ, RAB, Jadwal Gantt, mengajukan Material Request, mengisi Daily Report & pengajuan opname progres di proyeknya. |
-| `warehouse_admin` | Warehouse Admin | Mengelola multi-gudang, stok, material masuk/keluar, reversal, reservasi stok, material issue/return, stock opname, dan pencatatan GRN. |
-| `procurement_officer` | Procurement Officer | Mengelola supplier, konversi MR ke PR, pencatatan & pemilihan Supplier Quotation, penerbitan Purchase Order, dan inspeksi penerimaan. |
-| `qc_hse_officer` | QC / HSE Officer | Menjalankan QC Inspection penerimaan GRN (memisahkan barang diterima vs karantina), inspeksi K3/HSE lapangan, serta pengelolaan & verifikasi NCR. |
-| `equipment_coordinator` | Equipment Coordinator | Mengelola master & kategori alat berat, assignment proyek, kontrak sewa inbound/outbound, log operasi Hour Meter, dan maintenance armada. |
-| `finance_controller` | Finance & Cost Controller | Visibilitas finansial lintas proyek, mengelola Cost Code, Cost Control PDF/Excel, AP Invoice/Payment, AR Billing/Receipt, serta approval kontrol anggaran RAB & PO. |
+| `super_admin` | **Admin Sistem** | Akses penuh seluruh modul, konfigurasi user & akses proyek, master data, audit log, dan demo cepat 1 akun. |
+| `project_manager` | **Project Manager** | Mengelola proyek & kontrak, **approval 1 tahap** untuk MR, PO, RAB, & Addendum, memverifikasi Daily Report & opname progres fisik, serta memantau Cost Control & AP/AR. |
+| `warehouse_admin` | **Staff Gudang & Pengadaan** | Mengonversi MR langsung menjadi PO (atau via PR/Quotation), mencatat GRN & QC, mengelola multi-gudang, stok masuk/keluar/reversal, stock opname, serta armada alat berat. |
+| `site_engineer` | **Site Engineer / Lapangan** | Menyusun WBS/BOQ/RAB/Gantt, mengajukan Material Request (MR), mengisi Daily Report, mengajukan opname progres fisik, dan mencatat inspeksi K3/HSE. |
+
+> Seluruh workflow persetujuan (`material_request_approval`, `po_approval`, `budget_revision_approval`, `contract_addendum_approval`) disederhanakan menjadi **1 tahap persetujuan oleh Project Manager** (selain Super Admin).
 
 ---
 
@@ -96,9 +93,9 @@ Akses dikontrol melalui kombinasi **9 Role (`roles`)**, **39 Permission (`permis
 - **FR-LOG-05 (Stock Opname)**: Penghitungan fisik vs sistem (`variance_qty`), memvalidasi `physical_qty >= qty_reserved`, lalu memposting penyesuaian `opname_adj`.
 
 ### 5.6 Domain 5 — Procurement Management
-- **FR-PRC-01 (Material Request & Requisition)**: Pengajuan MR dari site/WBS (`draft` -> `submitted` -> `approved` -> `converted`) dan konversi ke PR (`purchase_requisitions`).
-- **FR-PRC-02 (Supplier Quotation)**: Pencatatan multi-penawaran vendor per PR dan pemilihan pemenang (`is_selected`).
-- **FR-PRC-03 (Purchase Order & Approval)**: Pembuatan PO (langsung atau dari quotation terpilih) beserta perhitungan PPN dan persetujuan berjenjang 3 tingkat (`po_approval`).
+- **FR-PRC-01 (Material Request & Shortcut PO Langsung)**: Pengajuan MR dari site/WBS (`draft` -> `submitted` -> `approved`) yang dapat **dikonversi langsung menjadi Purchase Order (`convertMrToPoDirect`)** dengan 1 klik, atau secara opsional melewati PR (`purchase_requisitions`) dan multi-penawaran (`supplier_quotations`).
+- **FR-PRC-02 (Supplier Quotation Opsional)**: Pencatatan multi-penawaran vendor per PR dan pemilihan pemenang (`is_selected`) bagi skenario pengadaan komparatif.
+- **FR-PRC-03 (Purchase Order & Approval 1 Tahap)**: Pembuatan PO (langsung dari MR, manual, atau dari quotation) beserta perhitungan PPN dan persetujuan 1 tahap oleh Project Manager (`po_approval`).
 - **FR-PRC-04 (Partial GRN & QC Inspection)**: Penerimaan bertahap terhadap PO (`approved` -> `partial_received` -> `received`) dengan status awal `pending_qc`. Setelah QC diposting, hanya `qty_accepted` masuk `qty_on_hand` dengan harga historis PO, sedangkan `qty_rejected` masuk `qty_quarantine`.
 
 ### 5.7 Domain 6 — Heavy Equipment & Fleet Rental

@@ -4,6 +4,10 @@
 @section('subtitle', 'Penugasan proyek anti-bentrok jadwal, kontrak sewa, log HM harian, dan pemeliharaan')
 
 @section('content')
+@include('partials.module-tabs', ['tabs' => [
+    ['label' => 'Master Armada Alat', 'url' => route('equipment.index'), 'active' => false, 'visible' => auth()->user()?->hasPermission('equipment.manage')],
+    ['label' => 'Penugasan, Sewa & Log Operasi', 'url' => route('equipment.operations.index'), 'active' => true, 'visible' => auth()->user()?->hasPermission('equipment.manage')],
+]])
 <div class="grid lg:grid-cols-2 gap-6 mb-6">
     <!-- ASSIGNMENT FORM -->
     <div class="card p-5 bg-white">

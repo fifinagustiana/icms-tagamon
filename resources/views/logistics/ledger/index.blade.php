@@ -4,6 +4,12 @@
 @section('subtitle', 'Buku besar mutasi stok immutable per gudang & material lengkap dengan snapshot harga')
 
 @section('content')
+@include('partials.module-tabs', ['tabs' => [
+    ['label' => 'Monitoring Stok', 'url' => route('stok-material.index'), 'active' => false, 'visible' => auth()->user()?->hasPermission('logistics.stock.view')],
+    ['label' => 'Multi-Gudang', 'url' => route('logistics.warehouses.index'), 'active' => false, 'visible' => auth()->user()?->hasPermission('logistics.warehouse.manage')],
+    ['label' => 'Stock Opname', 'url' => route('logistics.opnames.index'), 'active' => false, 'visible' => auth()->user()?->hasPermission('logistics.opname.manage')],
+    ['label' => 'Inventory Ledger', 'url' => route('logistics.ledger.index'), 'active' => true, 'visible' => auth()->user()?->hasPermission('logistics.stock.view')],
+]])
 <form method="GET" class="card p-4 bg-white mb-5 flex flex-wrap gap-3 items-end">
     <div>
         <label class="form-label text-xs">Gudang</label>

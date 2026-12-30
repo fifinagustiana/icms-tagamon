@@ -137,7 +137,7 @@ class Phase1CoreAccessTest extends TestCase
 
         $approvalService = app(ApprovalService::class);
 
-        // PO value 60M triggers all 3 steps (PM -> Finance >= 10M -> Director >= 50M)
+        // Approval workflow (streamlined 1-step PM approval): non-PM role cannot approve, PM completes & audits
         $approval = $approvalService->submit(
             $this->proyekA,
             'po_approval',
@@ -150,46 +150,23 @@ class Phase1CoreAccessTest extends TestCase
         $this->assertEquals(1, $approval->current_step);
         $this->assertEquals(ApprovalRequest::STATUS_PENDING, $approval->status);
 
-        // Finance cannot approve Step 1
+        // Finance / non-PM role cannot approve Step 1 (requires Project Manager)
         $this->actingAs($finance)
             ->post(route('core.approvals.act', $approval), ['decision' => 'approved'])
             ->assertForbidden();
 
-        // Step 1: PM approves -> advances to Step 2
+        // Step 1: PM approves -> completed & audited
         $this->actingAs($pm)
             ->post(route('core.approvals.act', $approval), [
                 'decision' => 'approved',
-                'comment' => 'Volume sesuai kebutuhan lapangan',
-            ])
-            ->assertRedirect(route('core.approvals.show', $approval));
-
-        $approval->refresh();
-        $this->assertEquals(2, $approval->current_step);
-        $this->assertEquals(ApprovalRequest::STATUS_PENDING, $approval->status);
-
-        // Step 2: Finance approves -> advances to Step 3
-        $this->actingAs($finance)
-            ->post(route('core.approvals.act', $approval), [
-                'decision' => 'approved',
-                'comment' => 'Anggaran tersedia',
-            ])
-            ->assertRedirect(route('core.approvals.show', $approval));
-
-        $approval->refresh();
-        $this->assertEquals(3, $approval->current_step);
-
-        // Step 3: Director approves -> completed
-        $this->actingAs($director)
-            ->post(route('core.approvals.act', $approval), [
-                'decision' => 'approved',
-                'comment' => 'Disetujui eksekutif',
+                'comment' => 'Volume & anggaran disetujui Project Manager',
             ])
             ->assertRedirect(route('core.approvals.show', $approval));
 
         $approval->refresh();
         $this->assertEquals(ApprovalRequest::STATUS_APPROVED, $approval->status);
         $this->assertNotNull($approval->completed_at);
-        $this->assertCount(4, $approval->actions); // submitted + 3 approved
+        $this->assertCount(2, $approval->actions); // submitted + 1 PM approval
         $this->assertTrue($approvalService->isEntityApproved($this->proyekA));
     }
 

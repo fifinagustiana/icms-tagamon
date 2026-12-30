@@ -4,6 +4,11 @@
 @section('subtitle', 'Kelola akun pengguna, role RBAC, status aktif, dan penugasan proyek (PBAC)')
 
 @section('content')
+@include('partials.module-tabs', ['tabs' => [
+    ['label' => 'User & Akses Proyek', 'url' => route('core.users.index'), 'active' => true, 'visible' => auth()->user()?->hasPermission('core.users.manage')],
+    ['label' => 'Dokumen Proyek', 'url' => route('core.documents.index'), 'active' => false, 'visible' => auth()->user()?->hasPermission('core.documents.view')],
+    ['label' => 'Audit Trail', 'url' => route('core.audit-logs.index'), 'active' => false, 'visible' => auth()->user()?->hasPermission('core.audit.view')],
+]])
 <div class="flex flex-col sm:flex-row sm:items-center gap-3 mb-5">
     <form method="GET" class="flex gap-2.5 w-full sm:w-auto">
         <input type="text" name="q" value="{{ request('q') }}" placeholder="Cari nama, email, jabatan…" class="form-input !py-2 w-full sm:w-64 text-xs">

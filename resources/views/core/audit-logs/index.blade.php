@@ -4,6 +4,11 @@
 @section('subtitle', 'Rekam jejak seluruh aktivitas penting, perubahan master, mutasi, dan otorisasi')
 
 @section('content')
+@include('partials.module-tabs', ['tabs' => [
+    ['label' => 'User & Akses Proyek', 'url' => route('core.users.index'), 'active' => false, 'visible' => auth()->user()?->hasPermission('core.users.manage')],
+    ['label' => 'Dokumen Proyek', 'url' => route('core.documents.index'), 'active' => false, 'visible' => auth()->user()?->hasPermission('core.documents.view')],
+    ['label' => 'Audit Trail', 'url' => route('core.audit-logs.index'), 'active' => true, 'visible' => auth()->user()?->hasPermission('core.audit.view')],
+]])
 <form method="GET" class="card p-4 bg-white mb-5 flex flex-wrap gap-3 items-end">
     <div>
         <label class="form-label text-xs">Cari Aksi / Entitas</label>

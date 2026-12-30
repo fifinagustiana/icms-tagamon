@@ -1,9 +1,14 @@
 @extends('layouts.admin')
 
-@section('title', 'Material Request, PR & Supplier Quotation')
-@section('subtitle', 'Alur permintaan material lapangan hingga perbandingan penawaran supplier')
+@section('title', 'Pengadaan Material (MR -> PO -> QC)')
+@section('subtitle', 'Ajukan Material Request, konversi langsung menjadi PO, atau gunakan opsi PR & Quotation')
 
 @section('content')
+@include('partials.module-tabs', ['tabs' => [
+    ['label' => 'Permintaan Material (MR)', 'url' => route('procurement.mr.index'), 'active' => true, 'visible' => auth()->user()?->hasPermission('procurement.mr.manage') || auth()->user()?->hasPermission('procurement.manage')],
+    ['label' => 'Purchase Order (PO)', 'url' => route('procurement.po.index'), 'active' => false, 'visible' => auth()->user()?->hasPermission('procurement.manage')],
+    ['label' => 'Penerimaan & QC (GRN)', 'url' => route('procurement.grn.index'), 'active' => false, 'visible' => auth()->user()?->hasPermission('procurement.manage') || auth()->user()?->hasPermission('procurement.qc.inspect')],
+]])
 <div class="grid lg:grid-cols-3 gap-6 mb-6">
     <!-- FORM MATERIAL REQUEST -->
     <div class="card p-5 bg-white h-fit">
@@ -93,10 +98,21 @@
                                     <button type="submit" class="btn-dark !py-1 !px-2.5 text-xs">Ajukan</button>
                                 </form>
                             @elseif($mr->status === 'approved' && auth()->user()?->hasPermission('procurement.manage'))
-                                <form method="POST" action="{{ route('procurement.mr.convert-pr', $mr) }}">
-                                    @csrf
-                                    <button type="submit" class="btn-mint !py-1 !px-2.5 text-xs">Konversi ke PR</button>
-                                </form>
+                                <div class="flex flex-col items-end gap-1.5">
+                                    <form method="POST" action="{{ route('procurement.mr.create-po', $mr) }}" class="flex gap-1.5 items-center">
+                                        @csrf
+                                        <select name="supplier_id" class="form-select !py-1 !px-2 text-[11px] max-w-[150px]" required>
+                                            @foreach($suppliers as $s)
+                                                <option value="{{ $s->id }}">{{ $s->nama }}</option>
+                                            @endforeach
+                                        </select>
+                                        <button type="submit" class="btn-primary !py-1 !px-2.5 text-[11px] shrink-0">Buat PO Langsung</button>
+                                    </form>
+                                    <form method="POST" action="{{ route('procurement.mr.convert-pr', $mr) }}">
+                                        @csrf
+                                        <button type="submit" class="btn-outline !py-0.5 !px-2 text-[10px]">Atau ke PR/Quotation</button>
+                                    </form>
+                                </div>
                             @else
                                 <span class="text-xs text-slate-400">—</span>
                             @endif
@@ -111,10 +127,13 @@
     </div>
 </div>
 
-<!-- PURCHASE REQUISITION & QUOTATIONS -->
-<div class="card p-5 bg-white">
-    <h3 class="font-display font-bold text-base text-slate-900 mb-4">Purchase Requisition (PR) &amp; Supplier Quotations</h3>
-    <div class="space-y-4">
+<!-- PURCHASE REQUISITION & QUOTATIONS (OPSI LANJUTAN) -->
+<details class="card p-5 bg-white">
+    <summary class="font-display font-bold text-sm text-slate-900 cursor-pointer select-none flex items-center justify-between">
+        <span>Opsi Lanjutan: Purchase Requisition (PR) &amp; Perbandingan Supplier Quotation ({{ $purchaseRequisitions->total() }})</span>
+        <span class="text-xs font-semibold text-slate-500">Klik untuk buka/tutup</span>
+    </summary>
+    <div class="space-y-4 mt-4">
         @forelse($purchaseRequisitions as $pr)
             <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/40">
                 <div class="flex justify-between items-center flex-wrap gap-2">
@@ -189,5 +208,5 @@
         @endforelse
     </div>
     <div class="mt-4">{{ $purchaseRequisitions->links() }}</div>
-</div>
+</details>
 @endsection

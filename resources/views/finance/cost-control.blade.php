@@ -4,6 +4,11 @@
 @section('subtitle', 'Budget vs Open Commitments vs Actual Cost tanpa double-counting')
 
 @section('content')
+@include('partials.module-tabs', ['tabs' => [
+    ['label' => 'Cost Control Proyek', 'url' => route('finance.cost-control.index'), 'active' => true, 'visible' => auth()->user()?->hasPermission('finance.manage')],
+    ['label' => 'Hutang Vendor (AP)', 'url' => route('finance.ap.index'), 'active' => false, 'visible' => auth()->user()?->hasPermission('finance.manage')],
+    ['label' => 'Piutang & Termin (AR)', 'url' => route('finance.ar.index'), 'active' => false, 'visible' => auth()->user()?->hasPermission('finance.manage')],
+]])
 <!-- PORTFOLIO EXECUTIVE CARDS -->
 <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
     <div class="card p-4 bg-white">

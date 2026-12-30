@@ -148,6 +148,7 @@ Route::middleware(['auth', 'active.user'])->group(function () {
 
         Route::middleware('permission:procurement.manage')->group(function () {
             Route::post('/material-requests/{mr}/convert-pr', [MaterialRequestController::class, 'convertMrToPr'])->name('mr.convert-pr');
+            Route::post('/material-requests/{mr}/create-po', [MaterialRequestController::class, 'convertMrToPo'])->name('mr.create-po');
             Route::post('/purchase-requisitions/{pr}/quotations', [MaterialRequestController::class, 'storeQuotation'])->name('quotations.store');
             Route::post('/quotations/{quotation}/select', [MaterialRequestController::class, 'selectQuotation'])->name('quotations.select');
 

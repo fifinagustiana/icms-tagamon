@@ -364,7 +364,7 @@
                 </div>
             </div>
 
-            <!-- NAVIGATION -->
+            <!-- NAVIGATION (SIMPLIFIED 5 GROUPS / CAPSTONE EDITION) -->
             <nav class="flex-1 overflow-y-auto px-3.5 py-4 space-y-1">
                 <p class="nav-group-label flex items-center gap-1.5">
                     <img src="{{ asset('images/tagamon-logo.png') }}" alt="TAS" class="w-3.5 h-3.5 object-contain">
@@ -376,9 +376,35 @@
                 </a>
 
                 <p class="nav-group-label flex items-center gap-1.5 mt-3">
-                    <span class="text-[#10B981]">▪</span>
-                    Transaksi Gudang
+                    <span class="text-[#0284C7]">▪</span>
+                    Proyek &amp; Perencanaan
                 </p>
+                <a href="{{ url('/data-proyek') }}" class="nav-link {{ request()->is('data-proyek*') ? 'active' : '' }}">
+                    @include('partials.icon', ['name'=>'briefcase', 'class'=>'w-4 h-4 text-[#0284C7]'])
+                    <span>Data Proyek &amp; Kontrak</span>
+                </a>
+                @if(auth()->user()?->hasPermission('engineering.manage'))
+                    <a href="{{ route('engineering.index') }}" class="nav-link {{ request()->is('engineering*') ? 'active' : '' }}">
+                        @include('partials.icon', ['name'=>'grid', 'class'=>'w-4 h-4 text-[#6366F1]'])
+                        <span>RAB &amp; Jadwal (Gantt)</span>
+                    </a>
+                @endif
+
+                <p class="nav-group-label flex items-center gap-1.5 mt-3">
+                    <span class="text-[#10B981]">▪</span>
+                    Pengadaan &amp; Gudang
+                </p>
+                @if(auth()->user()?->hasPermission('procurement.mr.manage') || auth()->user()?->hasPermission('procurement.manage') || auth()->user()?->hasPermission('procurement.qc.inspect'))
+                    @php
+                        $procUrl = auth()->user()?->hasPermission('procurement.mr.manage') || auth()->user()?->hasPermission('procurement.manage')
+                            ? route('procurement.mr.index')
+                            : route('procurement.grn.index');
+                    @endphp
+                    <a href="{{ $procUrl }}" class="nav-link {{ request()->is('procurement*') ? 'active' : '' }}">
+                        @include('partials.icon', ['name'=>'check', 'class'=>'w-4 h-4 text-[#059669]'])
+                        <span>Pengadaan (MR / PO / QC)</span>
+                    </a>
+                @endif
                 <a href="{{ url('/material-masuk') }}" class="nav-link {{ request()->is('material-masuk*') ? 'active' : '' }}">
                     @include('partials.icon', ['name'=>'truck', 'class'=>'w-4 h-4 text-[#10B981]'])
                     <span>Material Masuk</span>
@@ -387,208 +413,71 @@
                     @include('partials.icon', ['name'=>'crane', 'class'=>'w-4 h-4 text-[#EA580C]'])
                     <span>Material Keluar</span>
                 </a>
-                <a href="{{ url('/stok-material') }}" class="nav-link {{ request()->is('stok-material*') ? 'active' : '' }}">
+                <a href="{{ url('/stok-material') }}" class="nav-link {{ request()->is('stok-material*') || request()->is('logistics*') ? 'active' : '' }}">
                     @include('partials.icon', ['name'=>'layers', 'class'=>'w-4 h-4 text-[#6366F1]'])
-                    <span>Stok Material</span>
+                    <span>Stok &amp; Multi-Gudang</span>
                 </a>
-                @if(auth()->user()?->hasPermission('logistics.warehouse.manage'))
-                    <a href="{{ route('logistics.warehouses.index') }}" class="nav-link {{ request()->is('logistics/warehouses*') ? 'active' : '' }}">
-                        @include('partials.icon', ['name'=>'grid', 'class'=>'w-4 h-4 text-[#059669]'])
-                        <span>Multi-Gudang</span>
-                    </a>
-                @endif
-                @if(auth()->user()?->hasPermission('logistics.stock.view'))
-                    <a href="{{ route('logistics.ledger.index') }}" class="nav-link {{ request()->is('logistics/ledger*') ? 'active' : '' }}">
-                        @include('partials.icon', ['name'=>'file-text', 'class'=>'w-4 h-4 text-[#475569]'])
-                        <span>Inventory Ledger</span>
-                    </a>
-                @endif
-                @if(auth()->user()?->hasPermission('logistics.reserve.manage'))
-                    <a href="{{ route('logistics.reservations.index') }}" class="nav-link {{ request()->is('logistics/reservations*') ? 'active' : '' }}">
-                        @include('partials.icon', ['name'=>'tag', 'class'=>'w-4 h-4 text-[#D97706]'])
-                        <span>Reservasi Stok</span>
-                    </a>
-                @endif
-                @if(auth()->user()?->hasPermission('logistics.issue.manage'))
-                    <a href="{{ route('logistics.issues.index') }}" class="nav-link {{ request()->is('logistics/issues*') ? 'active' : '' }}">
-                        @include('partials.icon', ['name'=>'crane', 'class'=>'w-4 h-4 text-[#DC2626]'])
-                        <span>Material Issue</span>
-                    </a>
-                @endif
-                @if(auth()->user()?->hasPermission('logistics.return.manage'))
-                    <a href="{{ route('logistics.returns.index') }}" class="nav-link {{ request()->is('logistics/returns*') ? 'active' : '' }}">
-                        @include('partials.icon', ['name'=>'truck', 'class'=>'w-4 h-4 text-[#0284C7]'])
-                        <span>Material Return</span>
-                    </a>
-                @endif
-                @if(auth()->user()?->hasPermission('logistics.opname.manage'))
-                    <a href="{{ route('logistics.opnames.index') }}" class="nav-link {{ request()->is('logistics/opnames*') ? 'active' : '' }}">
-                        @include('partials.icon', ['name'=>'check', 'class'=>'w-4 h-4 text-[#10B981]'])
-                        <span>Stock Opname</span>
-                    </a>
-                @endif
-
-                <p class="nav-group-label flex items-center gap-1.5 mt-3">
-                    <img src="{{ asset('images/tagamon-logo.png') }}" alt="TAS" class="w-3.5 h-3.5 object-contain">
-                    Data Master
-                </p>
-                <a href="{{ url('/data-material') }}" class="nav-link {{ request()->is('data-material*') ? 'active' : '' }}">
+                <a href="{{ url('/data-material') }}" class="nav-link {{ request()->is('data-material*') || request()->is('kategori-material*') || request()->is('data-supplier*') ? 'active' : '' }}">
                     @include('partials.icon', ['name'=>'brick', 'class'=>'w-4 h-4 text-[#F59E0B]'])
-                    <span>Data Material</span>
-                </a>
-                <a href="{{ url('/kategori-material') }}" class="nav-link {{ request()->is('kategori-material*') ? 'active' : '' }}">
-                    @include('partials.icon', ['name'=>'tag', 'class'=>'w-4 h-4 text-[#EC4899]'])
-                    <span>Kategori</span>
-                </a>
-                <a href="{{ url('/data-supplier') }}" class="nav-link {{ request()->is('data-supplier*') ? 'active' : '' }}">
-                    @include('partials.icon', ['name'=>'truck', 'class'=>'w-4 h-4 text-[#059669]'])
-                    <span>Supplier / Vendor</span>
-                </a>
-                <a href="{{ url('/data-proyek') }}" class="nav-link {{ request()->is('data-proyek*') ? 'active' : '' }}">
-                    @include('partials.icon', ['name'=>'briefcase', 'class'=>'w-4 h-4 text-[#0284C7]'])
-                    <span>Data Proyek</span>
+                    <span>Master Material &amp; Supplier</span>
                 </a>
 
-                @if(auth()->user()?->hasPermission('engineering.manage'))
-                    <p class="nav-group-label flex items-center gap-1.5 mt-3">
-                        <span class="text-[#0284C7]">▪</span>
-                        Engineering &amp; Planning
-                    </p>
-                    <a href="{{ route('engineering.index') }}" class="nav-link {{ request()->is('engineering*') ? 'active' : '' }}">
-                        @include('partials.icon', ['name'=>'grid', 'class'=>'w-4 h-4 text-[#0284C7]'])
-                        <span>WBS, BOQ, RAB &amp; Gantt</span>
-                    </a>
-                @endif
-
-                @if(auth()->user()?->hasPermission('procurement.mr.manage') || auth()->user()?->hasPermission('procurement.manage') || auth()->user()?->hasPermission('procurement.qc.inspect'))
-                    <p class="nav-group-label flex items-center gap-1.5 mt-3">
-                        <span class="text-[#059669]">▪</span>
-                        Procurement &amp; QC
-                    </p>
-                    @if(auth()->user()?->hasPermission('procurement.mr.manage') || auth()->user()?->hasPermission('procurement.manage'))
-                        <a href="{{ route('procurement.mr.index') }}" class="nav-link {{ request()->is('procurement/material-requests*') ? 'active' : '' }}">
-                            @include('partials.icon', ['name'=>'file-text', 'class'=>'w-4 h-4 text-[#059669]'])
-                            <span>MR, PR &amp; Quotation</span>
-                        </a>
-                    @endif
-                    @if(auth()->user()?->hasPermission('procurement.manage'))
-                        <a href="{{ route('procurement.po.index') }}" class="nav-link {{ request()->is('procurement/purchase-orders*') ? 'active' : '' }}">
-                            @include('partials.icon', ['name'=>'truck', 'class'=>'w-4 h-4 text-[#D97706]'])
-                            <span>Purchase Order (PO)</span>
-                        </a>
-                    @endif
-                    @if(auth()->user()?->hasPermission('procurement.manage') || auth()->user()?->hasPermission('procurement.qc.inspect'))
-                        <a href="{{ route('procurement.grn.index') }}" class="nav-link {{ request()->is('procurement/goods-receipts*') ? 'active' : '' }}">
-                            @include('partials.icon', ['name'=>'check', 'class'=>'w-4 h-4 text-[#10B981]'])
-                            <span>GRN &amp; QC Inspection</span>
-                        </a>
-                    @endif
-                @endif
-
-                @if(auth()->user()?->hasPermission('equipment.manage'))
+                @if(auth()->user()?->hasPermission('equipment.manage') || auth()->user()?->hasPermission('execution.manage') || auth()->user()?->hasPermission('execution.verify'))
                     <p class="nav-group-label flex items-center gap-1.5 mt-3">
                         <span class="text-[#F59E0B]">▪</span>
-                        Alat Berat &amp; Fleet
+                        Alat Berat &amp; Lapangan
                     </p>
-                    <a href="{{ route('equipment.index') }}" class="nav-link {{ request()->routeIs('equipment.index') ? 'active' : '' }}">
-                        @include('partials.icon', ['name'=>'crane', 'class'=>'w-4 h-4 text-[#F59E0B]'])
-                        <span>Master Armada Alat</span>
-                    </a>
-                    <a href="{{ route('equipment.operations.index') }}" class="nav-link {{ request()->is('equipment/operations*') ? 'active' : '' }}">
-                        @include('partials.icon', ['name'=>'truck', 'class'=>'w-4 h-4 text-[#EA580C]'])
-                        <span>Assignment, Sewa &amp; Log</span>
-                    </a>
-                @endif
-
-                @if(auth()->user()?->hasPermission('execution.manage') || auth()->user()?->hasPermission('execution.verify'))
-                    <p class="nav-group-label flex items-center gap-1.5 mt-3">
-                        <span class="text-[#10B981]">▪</span>
-                        Eksekusi, Mutu &amp; HSE
-                    </p>
-                    <a href="{{ route('execution.daily-reports.index') }}" class="nav-link {{ request()->is('execution/daily-reports*') ? 'active' : '' }}">
-                        @include('partials.icon', ['name'=>'file-text', 'class'=>'w-4 h-4 text-[#0284C7]'])
-                        <span>Daily Project Report</span>
-                    </a>
-                    <a href="{{ route('execution.progress.index') }}" class="nav-link {{ request()->is('execution/progress*') ? 'active' : '' }}">
-                        @include('partials.icon', ['name'=>'check', 'class'=>'w-4 h-4 text-[#10B981]'])
-                        <span>Verifikasi Progres Fisik</span>
-                    </a>
-                    <a href="{{ route('execution.hse-ncr.index') }}" class="nav-link {{ request()->is('execution/hse-ncr*') ? 'active' : '' }}">
-                        @include('partials.icon', ['name'=>'layers', 'class'=>'w-4 h-4 text-[#DC2626]'])
-                        <span>Inspeksi HSE &amp; NCR</span>
-                    </a>
-                @endif
-
-                @if(auth()->user()?->hasPermission('finance.manage'))
-                    <p class="nav-group-label flex items-center gap-1.5 mt-3">
-                        <span class="text-[#6366F1]">▪</span>
-                        Finance &amp; Cost Control
-                    </p>
-                    <a href="{{ route('finance.cost-control.index') }}" class="nav-link {{ request()->is('finance/cost-control*') ? 'active' : '' }}">
-                        @include('partials.icon', ['name'=>'grid', 'class'=>'w-4 h-4 text-[#6366F1]'])
-                        <span>Cost Control Proyek</span>
-                    </a>
-                    <a href="{{ route('finance.ap.index') }}" class="nav-link {{ request()->is('finance/ap*') ? 'active' : '' }}">
-                        @include('partials.icon', ['name'=>'file-text', 'class'=>'w-4 h-4 text-[#DC2626]'])
-                        <span>Hutang Usaha (AP)</span>
-                    </a>
-                    <a href="{{ route('finance.ar.index') }}" class="nav-link {{ request()->is('finance/ar*') ? 'active' : '' }}">
-                        @include('partials.icon', ['name'=>'check', 'class'=>'w-4 h-4 text-[#10B981]'])
-                        <span>Piutang &amp; Termin (AR)</span>
-                    </a>
+                    @if(auth()->user()?->hasPermission('equipment.manage'))
+                        <a href="{{ route('equipment.index') }}" class="nav-link {{ request()->is('equipment*') ? 'active' : '' }}">
+                            @include('partials.icon', ['name'=>'crane', 'class'=>'w-4 h-4 text-[#F59E0B]'])
+                            <span>Alat Berat &amp; Penugasan</span>
+                        </a>
+                    @endif
+                    @if(auth()->user()?->hasPermission('execution.manage') || auth()->user()?->hasPermission('execution.verify'))
+                        <a href="{{ route('execution.daily-reports.index') }}" class="nav-link {{ request()->is('execution*') ? 'active' : '' }}">
+                            @include('partials.icon', ['name'=>'file-text', 'class'=>'w-4 h-4 text-[#0284C7]'])
+                            <span>Laporan Harian &amp; Progres</span>
+                        </a>
+                    @endif
                 @endif
 
                 <p class="nav-group-label flex items-center gap-1.5 mt-3">
-                    <span class="text-[#64748B]">▪</span>
-                    Laporan &amp; Akun
+                    <span class="text-[#DC2626]">▪</span>
+                    Keuangan, Laporan &amp; Akses
                 </p>
+                @if(auth()->user()?->hasPermission('finance.manage'))
+                    <a href="{{ route('finance.cost-control.index') }}" class="nav-link {{ request()->is('finance*') ? 'active' : '' }}">
+                        @include('partials.icon', ['name'=>'grid', 'class'=>'w-4 h-4 text-[#6366F1]'])
+                        <span>Biaya Proyek &amp; Tagihan</span>
+                    </a>
+                @endif
                 @if(auth()->user()?->hasPermission('reports.view'))
                     <a href="{{ url('/laporan') }}" class="nav-link {{ request()->is('laporan*') ? 'active' : '' }}">
                         @include('partials.icon', ['name'=>'file-text', 'class'=>'w-4 h-4 text-[#D97706]'])
-                        <span>Lihat Laporan</span>
+                        <span>Laporan Material</span>
+                    </a>
+                @endif
+                @if(auth()->user()?->hasPermission('core.approvals.view'))
+                    <a href="{{ route('core.approvals.index') }}" class="nav-link {{ request()->is('core/approvals*') ? 'active' : '' }}">
+                        @include('partials.icon', ['name'=>'check', 'class'=>'w-4 h-4 text-[#10B981]'])
+                        <span>Pusat Persetujuan</span>
+                    </a>
+                @endif
+                @if(auth()->user()?->hasPermission('core.users.manage'))
+                    <a href="{{ route('core.users.index') }}" class="nav-link {{ request()->is('core/users*') || request()->is('core/roles*') || request()->is('core/audit-logs*') || request()->is('core/documents*') ? 'active' : '' }}">
+                        @include('partials.icon', ['name'=>'user', 'class'=>'w-4 h-4 text-[#6366F1]'])
+                        <span>Manajemen User &amp; Audit</span>
+                    </a>
+                @elseif(auth()->user()?->hasPermission('core.audit.view'))
+                    <a href="{{ route('core.audit-logs.index') }}" class="nav-link {{ request()->is('core/audit-logs*') ? 'active' : '' }}">
+                        @include('partials.icon', ['name'=>'layers', 'class'=>'w-4 h-4 text-[#475569]'])
+                        <span>Audit Trail</span>
                     </a>
                 @endif
                 <a href="{{ url('/profil') }}" class="nav-link {{ request()->is('profil*') ? 'active' : '' }}">
                     @include('partials.icon', ['name'=>'user', 'class'=>'w-4 h-4 text-[#475569]'])
                     <span>Kelola Profil</span>
                 </a>
-
-                @if(auth()->user()?->hasPermission('core.approvals.view') || auth()->user()?->hasPermission('core.documents.view') || auth()->user()?->hasPermission('core.users.manage') || auth()->user()?->hasPermission('core.roles.manage') || auth()->user()?->hasPermission('core.audit.view'))
-                    <p class="nav-group-label flex items-center gap-1.5 mt-3">
-                        <span class="text-[#DC2626]">▪</span>
-                        Enterprise &amp; Tata Kelola
-                    </p>
-                    @if(auth()->user()?->hasPermission('core.approvals.view'))
-                        <a href="{{ route('core.approvals.index') }}" class="nav-link {{ request()->is('core/approvals*') ? 'active' : '' }}">
-                            @include('partials.icon', ['name'=>'check', 'class'=>'w-4 h-4 text-[#10B981]'])
-                            <span>Pusat Persetujuan</span>
-                        </a>
-                    @endif
-                    @if(auth()->user()?->hasPermission('core.documents.view'))
-                        <a href="{{ route('core.documents.index') }}" class="nav-link {{ request()->is('core/documents*') ? 'active' : '' }}">
-                            @include('partials.icon', ['name'=>'file-text', 'class'=>'w-4 h-4 text-[#0284C7]'])
-                            <span>Dokumen Proyek</span>
-                        </a>
-                    @endif
-                    @if(auth()->user()?->hasPermission('core.users.manage'))
-                        <a href="{{ route('core.users.index') }}" class="nav-link {{ request()->is('core/users*') ? 'active' : '' }}">
-                            @include('partials.icon', ['name'=>'user', 'class'=>'w-4 h-4 text-[#6366F1]'])
-                            <span>User &amp; Akses Proyek</span>
-                        </a>
-                    @endif
-                    @if(auth()->user()?->hasPermission('core.roles.manage'))
-                        <a href="{{ route('core.roles.index') }}" class="nav-link {{ request()->is('core/roles*') ? 'active' : '' }}">
-                            @include('partials.icon', ['name'=>'tag', 'class'=>'w-4 h-4 text-[#EC4899]'])
-                            <span>Role &amp; Permission</span>
-                        </a>
-                    @endif
-                    @if(auth()->user()?->hasPermission('core.audit.view'))
-                        <a href="{{ route('core.audit-logs.index') }}" class="nav-link {{ request()->is('core/audit-logs*') ? 'active' : '' }}">
-                            @include('partials.icon', ['name'=>'layers', 'class'=>'w-4 h-4 text-[#475569]'])
-                            <span>Audit Trail</span>
-                        </a>
-                    @endif
-                @endif
             </nav>
 
             <!-- FOOTER LOGOUT -->

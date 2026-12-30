@@ -129,18 +129,10 @@ class Phase2ProjectContractTest extends TestCase
             ->where('approvable_id', $addendum->id)
             ->firstOrFail();
 
-        // Step 1: PM approves -> Step 2
+        // Step 1: PM approves -> Addendum becomes approved (1-step approval)
         $this->actingAs($this->pm)->post(route('core.approvals.act', $approval), [
             'decision' => 'approved',
-            'comment'  => 'Volume tambahan terverifikasi di site',
-        ]);
-
-        $this->assertEquals(ContractAddendum::STATUS_SUBMITTED, $addendum->fresh()->status);
-
-        // Step 2: Project Director approves -> Addendum becomes approved
-        $this->actingAs($this->director)->post(route('core.approvals.act', $approval), [
-            'decision' => 'approved',
-            'comment'  => 'CCO disetujui',
+            'comment'  => 'Volume tambahan terverifikasi di site & disetujui PM',
         ]);
 
         $addendum->refresh();

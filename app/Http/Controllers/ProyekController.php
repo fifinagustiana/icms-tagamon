@@ -69,6 +69,10 @@ class ProyekController extends Controller
             }
         }
 
+        if ($request->user() && ! $request->user()->hasGlobalProjectAccess()) {
+            $this->accessControlService->assignUserToProject($request->user(), $proyek, 'Project Owner', true, $request->user());
+        }
+
         if (! $request->user()->hasGlobalProjectAccess()) {
             $this->accessControlService->assignUserToProject(
                 $request->user(),

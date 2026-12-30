@@ -17,55 +17,36 @@ class EnterpriseDemoUserSeeder extends Seeder
 
         $rolesByCode = Role::all()->keyBy('code');
         $admin = User::where('email', 'admin@gmail.com')->first();
-        $firstProyek = Proyek::orderBy('id')->first();
+        $proyeks = Proyek::orderBy('id')->get();
 
-        $enterpriseAccounts = [
-            [
-                'email' => 'director@tagamon.co.id',
-                'name' => 'Ir. Tagamon Director',
-                'jabatan' => 'Project Director',
-                'role' => Role::PROJECT_DIRECTOR,
-                'assign_projects' => false,
-            ],
+        // Streamlined 4-Account Capstone Model:
+        // 1. Admin Sistem (admin@gmail.com - seeded earlier)
+        // 2. Project Manager (pm@tagamon.co.id)
+        // 3. Staff Gudang & Pengadaan (gudang@tagamon.co.id)
+        // 4. Site Engineer / Lapangan (site@tagamon.co.id)
+        $coreAccounts = [
             [
                 'email' => 'pm@tagamon.co.id',
                 'name' => 'Rizky Pratama, ST',
                 'jabatan' => 'Project Manager',
                 'role' => 'project_manager',
-                'assign_projects' => true,
-            ],
-            [
-                'email' => 'site@tagamon.co.id',
-                'name' => 'Andi Kurniawan',
-                'jabatan' => 'Site Engineer',
-                'role' => 'site_engineer',
-                'assign_projects' => true,
             ],
             [
                 'email' => 'gudang@tagamon.co.id',
                 'name' => 'Dedi Supriyadi',
-                'jabatan' => 'Warehouse Admin',
+                'jabatan' => 'Staff Gudang & Pengadaan',
                 'role' => 'warehouse_admin',
-                'assign_projects' => true,
             ],
             [
-                'email' => 'procurement@tagamon.co.id',
-                'name' => 'Siti Rahmawati',
-                'jabatan' => 'Procurement Officer',
-                'role' => 'procurement_officer',
-                'assign_projects' => true,
-            ],
-            [
-                'email' => 'finance@tagamon.co.id',
-                'name' => 'Budi Santoso, SE',
-                'jabatan' => 'Finance & Cost Controller',
-                'role' => 'finance_controller',
-                'assign_projects' => false,
+                'email' => 'site@tagamon.co.id',
+                'name' => 'Andi Kurniawan',
+                'jabatan' => 'Site Engineer / Lapangan',
+                'role' => 'site_engineer',
             ],
         ];
 
-        foreach ($enterpriseAccounts as $acc) {
-            $user = User::firstOrCreate(
+        foreach ($coreAccounts as $acc) {
+            $user = User::updateOrCreate(
                 ['email' => $acc['email']],
                 [
                     'name' => $acc['name'],
@@ -76,12 +57,12 @@ class EnterpriseDemoUserSeeder extends Seeder
             );
 
             if (isset($rolesByCode[$acc['role']])) {
-                $user->roles()->syncWithoutDetaching([$rolesByCode[$acc['role']]->id]);
+                $user->roles()->sync([$rolesByCode[$acc['role']]->id]);
             }
 
-            if ($acc['assign_projects'] && $firstProyek) {
-                ProjectUser::firstOrCreate(
-                    ['proyek_id' => $firstProyek->id, 'user_id' => $user->id],
+            foreach ($proyeks as $proyek) {
+                ProjectUser::updateOrCreate(
+                    ['proyek_id' => $proyek->id, 'user_id' => $user->id],
                     [
                         'project_role' => $acc['jabatan'],
                         'is_active' => true,
@@ -90,5 +71,16 @@ class EnterpriseDemoUserSeeder extends Seeder
                 );
             }
         }
+
+        // Deactivate legacy consolidated demo emails (preserve historical FK references)
+        User::whereIn('email', [
+            'director@tagamon.co.id',
+            'finance@tagamon.co.id',
+            'procurement@tagamon.co.id',
+            'hse@tagamon.co.id',
+            'equipment@tagamon.co.id',
+            'site2@tagamon.co.id',
+            'pm2@tagamon.co.id',
+        ])->update(['is_active' => false]);
     }
 }

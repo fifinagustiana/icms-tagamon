@@ -100,50 +100,44 @@ Buka browser dan akses: **`http://127.0.0.1:8000`**
 
 ---
 
-## Akun Demo Tersedia
+## Akun Demo Tersedia (Model Sederhana 4 Role)
 
-Seluruh akun demo di bawah ini menggunakan password: **`password`**
+Untuk memudahkan penggunaan harian maupun demo Capstone, sistem dikonsolidasikan menjadi **4 akun role utama** (semua password: **`password`**):
 
 | Role | Email | Cakupan Akses Utama |
 | :--- | :--- | :--- |
-| **Super Admin** | `admin@gmail.com` | Akses penuh seluruh modul, manajemen user/role, dan seluruh proyek |
-| **Project Director** | `director@tagamon.co.id` | Visibilitas seluruh proyek, Executive Dashboard, dan approval tingkat akhir |
-| **Project Manager** | `pm@tagamon.co.id` / `pm2@tagamon.co.id` | Manajemen proyek ditugaskan, kontrak/addendum, engineering, verifikasi laporan & progres, approval level 1 |
-| **Site Engineer** | `site@tagamon.co.id` / `site2@tagamon.co.id` | WBS/BOQ/RAB/Gantt, Material Request, Daily Report, Opname Progres, HSE |
-| **Warehouse Admin** | `gudang@tagamon.co.id` | Multi-gudang, stok, reservasi, material issue/return, stock opname, GRN, reversal |
-| **Procurement Officer** | `procurement@tagamon.co.id` | Konversi MR->PR, Supplier Quotation, Purchase Order, penerimaan barang |
-| **QC / HSE Officer** | `hse@tagamon.co.id` | Inspeksi QC penerimaan barang (karantina item reject), inspeksi HSE K3, dan NCR |
-| **Equipment Coordinator** | `equipment@tagamon.co.id` | Master alat berat, penugasan proyek, sewa alat, log operasi Hour Meter, maintenance |
-| **Finance & Cost Controller** | `finance@tagamon.co.id` | Cost Control (Budget vs Commitment vs Actual), Cost Codes, AP/AR, approval anggaran/PO |
+| **Admin Sistem** | `admin@gmail.com` | Akses penuh seluruh modul, manajemen user & akses proyek, data master, serta seluruh proyek |
+| **Project Manager** | `pm@tagamon.co.id` | Kelola proyek & kontrak, **approval 1 tahap** (MR, PO, RAB, Addendum), verifikasi Daily Report & Progres, serta Cost Control & AP/AR |
+| **Staff Gudang & Pengadaan** | `gudang@tagamon.co.id` | Konversi MR langsung jadi PO (atau PR/Quotation), Terima Barang (GRN & QC), multi-gudang, stok, masuk/keluar/reversal, stock opname, & alat berat |
+| **Site Engineer / Lapangan** | `site@tagamon.co.id` | Perencanaan WBS/BOQ/RAB/Gantt, pengajuan Material Request (MR), Daily Report, Opname Progres Fisik, dan Inspeksi K3/HSE |
 
-> **Catatan Registrasi Mandiri (`/register`)**: Akun baru yang mendaftar melalui form `/register` otomatis berstatus non-aktif (`is_active = false`) hingga diaktifkan serta diberi role dan akses proyek oleh Super Admin di menu **Manajemen User** (`/core/users`).
+> **Catatan Registrasi Mandiri (`/register`)**: Akun baru yang mendaftar melalui form `/register` otomatis berstatus non-aktif (`is_active = false`) hingga diaktifkan serta diberi role dan akses proyek oleh Admin Sistem di menu **Manajemen User & Audit** (`/core/users`).
 
 ---
 
-## Panduan Singkat Cara Menggunakan Sistem (Alur Operasional)
+## Panduan Singkat Cara Menggunakan Sistem (Alur Operasional Ringkas)
 
-Panduan penggunaan lengkap juga terdokumentasi di bagian alur bisnis pada [VRD.md](VRD.md). Secara ringkas, urutan kerja sistem dari awal hingga akhir proyek adalah sebagai berikut:
+Panduan spesifikasi teknis lengkap terdokumentasi di [VRD.md](VRD.md). Berikut urutan demo & operasional ringkas lintas 4 role:
 
 1. **Inisiasi Proyek & Kontrak** (`/data-proyek`)  
-   Admin/PM membuat data proyek dan menugaskan anggota tim melalui `/core/users` (PBAC). Pada halaman detail proyek, buat **Kontrak Proyek** lalu klik **Aktivasi** (setelah aktif, perubahan kontrak wajib lewat **Addendum** dan disetujui di `/core/approvals`).
+   Admin/PM membuat data proyek dan menugaskan anggota tim melalui `/core/users` (PBAC). Pada detail proyek, buat **Kontrak Proyek** lalu klik **Aktivasi** (perubahan nilai/waktu setelah aktif dapat dilakukan lewat **Addendum** dengan 1x persetujuan PM).
 2. **Perencanaan Engineering** (`/engineering`)  
-   Susun **WBS & BOQ**, lanjutkan penyusunan **RAB** pada tab *RAB & Anggaran*, lalu ajukan approval (**Finance -> Director**). Buat jadwal kerja di tab *Jadwal & Gantt Chart* lengkap dengan dependensi antar-pekerjaan.
-3. **Pengadaan Material (Procurement -> QC -> Gudang)** (`/procurement/material-requests`, `/procurement/purchase-orders`, `/procurement/goods-receipts`)  
-   - Site Engineer membuat **Material Request (MR)** dan melakukan *Submit* -> PM menyetujui di `/core/approvals`.
-   - Procurement mengonversi MR menjadi **PR**, mencatat **Quotation** vendor pembanding, memilih quotation terbaik, lalu membuat dan mengajukan **Purchase Order (PO)** untuk approval berjenjang.
-   - Saat barang tiba, Warehouse mencatat **Goods Receipt (GRN)** (bisa parsial). Stok belum bisa dipakai sebelum **QC Officer** memposting **QC Inspection** (barang lolos masuk stok usable, barang ditolak masuk karantina).
-4. **Operasional Gudang & Distribusi Proyek** (`/logistics/*`, `/material-masuk`, `/material-keluar`)  
-   - Lakukan **Stock Reservation** agar stok aman untuk WBS tertentu -> keluarkan material via **Material Issue** -> catat pengembalian sisa proyek via **Material Return** (`good` masuk stok layak pakai, `damaged` masuk karantina) -> lakukan **Stock Opname** berkala untuk menyamakan saldo fisik.
-   - Transaksi yang sudah `posted` pada Material Masuk/Keluar tidak bisa dihapus permanen; gunakan tombol **Reversal** jika perlu koreksi.
-5. **Manajemen Armada Alat Berat** (`/equipment`, `/equipment/operations`)  
-   Daftarkan unit alat berat, lakukan **Penugasan Proyek** atau **Kontrak Sewa** (sistem menolak periode yang tumpang tindih), catat **Log Operasi Harian** (HM awal/akhir & solar), serta kelola jadwal **Maintenance**.
-6. **Eksekusi Lapangan, Progres Fisik & K3/HSE** (`/execution/*`)  
-   - Site Engineer membuat & men-submit **Daily Report** -> PM memverifikasi (`verified`).
-   - Site Engineer mengajukan **Opname Progres Fisik** mengacu pada Daily Report terverifikasi -> PM menyetujui (`approved`), sehingga progres resmi proyek & task Gantt ikut ter-update.
-   - QC/HSE mencatat **Inspeksi K3** dan membuka/menutup **NCR** jika ditemukan ketidaksesuaian mutu atau keselamatan.
-7. **Cost Control, Tagihan & Pelaporan** (`/finance/*`, `/dashboard`, `/laporan`)  
-   - Finance mencatat **AP Invoice & Pembayaran** vendor serta menerbitkan **AR Billing & Penerimaan Termin Klien** (otomatis menghitung retensi berdasarkan proyek).
-   - Pantau **Budget vs Open Commitment vs Actual Cost** di `/finance/cost-control` dan unduh laporan PDF/Excel di `/finance/cost-control` maupun `/laporan`.
+   Site Engineer menyusun **WBS & BOQ**, menginput **RAB** di tab *RAB & Anggaran*, lalu mensubmit -> **PM menyetujui (1 tahap)** di `/core/approvals`. Jadwal kerja dikelola di tab *Jadwal & Gantt Chart*.
+3. **Pengadaan Material (MR -> PO -> Terima & QC)** (`/procurement/material-requests`)  
+   - Site Engineer membuat & mensubmit **Material Request (MR)** -> PM menyetujui di `/core/approvals`.
+   - Staff Gudang & Pengadaan cukup klik **Buat PO Langsung** dari MR tersebut (atau lewat PR & Quotation di bagian *Opsi Lanjutan*) -> Submit PO -> **PM menyetujui (1 tahap)**.
+   - Saat barang tiba, catat **Goods Receipt (GRN)** (bisa parsial) lalu posting **QC Inspection** (barang lolos masuk stok usable sesuai harga PO; barang ditolak masuk karantina).
+4. **Operasional Gudang & Distribusi Proyek** (`/material-masuk`, `/material-keluar`, `/stok-material`)  
+   Kelola mutasi masuk/keluar per gudang, **Reversal** untuk koreksi transaksi `posted` (tanpa hapus permanen), monitoring stok & **Multi-Gudang**, serta **Stock Opname** dan **Inventory Ledger** melalui tab terintegrasi di `/stok-material`.
+5. **Manajemen Armada Alat Berat** (`/equipment`)  
+   Daftarkan unit alat berat, atur **Penugasan / Sewa Proyek** (validasi anti-bentrok jadwal), catat **Log Operasi Harian** (HM & solar), dan jadwalkan **Maintenance**.
+6. **Eksekusi Lapangan, Progres Fisik & K3/HSE** (`/execution/daily-reports`)  
+   Site Engineer mengisi **Daily Report** -> PM memverifikasi -> Site Engineer mengajukan **Opname Progres Fisik** -> PM menyetujui (`approved`), sehingga progres resmi proyek & task Gantt otomatis naik. Inspeksi K3/HSE & NCR diakses di tab sebelahnya.
+7. **Biaya Proyek, Tagihan & Pelaporan** (`/finance/cost-control`, `/dashboard`, `/laporan`)  
+   Pantau **Budget vs Open Commitment vs Actual Cost** (anti *double-counting*), catat **AP Invoice** & **AR Billing**, serta unduh laporan resmi **PDF & Excel** dari menu *Biaya Proyek & Tagihan* atau *Laporan Material*.
+
+> **Ingin kembali ke versi Enterprise Full (9 Role & 32 Menu)?**  
+> Versi lengkap sebelum penyederhanaan disimpan permanen di branch GitHub `enterprise-v2-full` (tag `v2.0-enterprise-full`) pada repository `https://github.com/fifinagustiana/icms-tagamon.git`.
 
 ---
 

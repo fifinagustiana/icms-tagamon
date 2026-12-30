@@ -141,8 +141,8 @@ class FullSystemIntegrationTest extends TestCase
 
         $admin = User::where('email', 'admin@gmail.com')->firstOrFail();
         $pm = User::where('email', 'pm@tagamon.co.id')->firstOrFail();
-        $finance = User::where('email', 'finance@tagamon.co.id')->firstOrFail();
-        $director = User::where('email', 'director@tagamon.co.id')->firstOrFail();
+        $gudang = User::where('email', 'gudang@tagamon.co.id')->firstOrFail();
+        $site = User::where('email', 'site@tagamon.co.id')->firstOrFail();
 
         $supplier = Supplier::firstOrFail();
         $material = Material::where('kode_material', 'MAT-BET-08')->firstOrFail();
@@ -166,6 +166,16 @@ class FullSystemIntegrationTest extends TestCase
         ])->assertRedirect();
 
         $proyek = Proyek::where('kode_proyek', 'PRJ-E2E-99')->firstOrFail();
+
+        // Assign Site & Gudang team members to the new project (tests PBAC assignment button)
+        $this->post(route('core.users.assign-project', $site), [
+            'proyek_id' => $proyek->id,
+            'project_role' => 'Site Engineer',
+        ])->assertRedirect();
+        $this->post(route('core.users.assign-project', $gudang), [
+            'proyek_id' => $proyek->id,
+            'project_role' => 'Staff Gudang & Pengadaan',
+        ])->assertRedirect();
 
         // Assign admin/team & create + activate contract
         $this->post(route('projects.contracts.store', $proyek), [
@@ -229,8 +239,7 @@ class FullSystemIntegrationTest extends TestCase
         $rabApproval = ApprovalRequest::where('approvable_type', $rabVersion->getMorphClass())
             ->where('approvable_id', $rabVersion->id)
             ->firstOrFail();
-        $this->actingAs($finance)->post(route('core.approvals.act', $rabApproval), ['decision' => 'approved'])->assertRedirect();
-        $this->actingAs($director)->post(route('core.approvals.act', $rabApproval->fresh()), ['decision' => 'approved'])->assertRedirect();
+        $this->actingAs($pm)->post(route('core.approvals.act', $rabApproval), ['decision' => 'approved'])->assertRedirect();
         $this->assertEquals(BudgetVersion::STATUS_APPROVED, $rabVersion->fresh()->status);
 
         $this->actingAs($admin)->post(route('engineering.tasks.store', $proyek), [
@@ -241,8 +250,8 @@ class FullSystemIntegrationTest extends TestCase
             'bobot_rencana' => 100,
         ])->assertRedirect();
 
-        // 3. Domain 4: MR -> Submit -> Approve -> PR -> Quotation -> Select -> PO -> Submit -> Approve -> Partial GRN -> QC
-        $this->post(route('procurement.mr.store'), [
+        // 3. Domain 4 (Simplified 4-Role Flow): Site submits MR -> PM approves -> Gudang converts MR directly to PO -> PM approves PO -> Partial GRN -> QC
+        $this->actingAs($site)->post(route('procurement.mr.store'), [
             'proyek_id' => $proyek->id,
             'warehouse_id' => $warehouse->id,
             'wbs_item_id' => $wbs->id,
@@ -252,44 +261,25 @@ class FullSystemIntegrationTest extends TestCase
         ])->assertRedirect();
         $mr = MaterialRequest::where('proyek_id', $proyek->id)->firstOrFail();
 
-        $this->post(route('procurement.mr.submit', $mr))->assertRedirect();
+        $this->actingAs($site)->post(route('procurement.mr.submit', $mr))->assertRedirect();
         $mrApproval = ApprovalRequest::where('approvable_type', $mr->getMorphClass())
             ->where('approvable_id', $mr->id)
             ->firstOrFail();
         $this->actingAs($pm)->post(route('core.approvals.act', $mrApproval), ['decision' => 'approved'])->assertRedirect();
 
-        $this->actingAs($admin)->post(route('procurement.mr.convert-pr', $mr))->assertRedirect();
-        $prDoc = PurchaseRequisition::where('material_request_id', $mr->id)->firstOrFail();
-
-        $this->post(route('procurement.quotations.store', $prDoc), [
+        $this->actingAs($gudang)->post(route('procurement.mr.create-po', $mr), [
             'supplier_id' => $supplier->id,
-            'tanggal' => now()->toDateString(),
-            'material_id' => $material->id,
-            'qty' => 40,
-            'unit_price' => 1000000,
-        ])->assertRedirect();
-        $quotation = SupplierQuotation::where('purchase_requisition_id', $prDoc->id)->firstOrFail();
-
-        $this->post(route('procurement.quotations.select', $quotation))->assertRedirect();
-        $this->post(route('procurement.po.from-quotation', $quotation), [
-            'warehouse_id' => $warehouse->id,
-            'tanggal' => now()->toDateString(),
             'tax_percent' => 11,
         ])->assertRedirect();
-        $po = PurchaseOrder::where('supplier_quotation_id', $quotation->id)->firstOrFail();
+        $po = PurchaseOrder::where('proyek_id', $proyek->id)->latest('id')->firstOrFail();
 
-        $this->post(route('procurement.po.submit', $po))->assertRedirect();
+        $this->actingAs($gudang)->post(route('procurement.po.submit', $po))->assertRedirect();
         $poApproval = ApprovalRequest::where('approvable_type', $po->getMorphClass())
             ->where('approvable_id', $po->id)
             ->firstOrFail();
         $this->actingAs($pm)->post(route('core.approvals.act', $poApproval), ['decision' => 'approved'])->assertRedirect();
-        $this->actingAs($finance)->post(route('core.approvals.act', $poApproval->fresh()), ['decision' => 'approved'])->assertRedirect();
-
-        // Since PO is < 50M (44.4M), step 3 (min_amount 50M) auto-completes or requires director; check and approve if still pending
-        if ($poApproval->fresh()->status === ApprovalRequest::STATUS_PENDING) {
-            $this->actingAs($director)->post(route('core.approvals.act', $poApproval->fresh()), ['decision' => 'approved'])->assertRedirect();
-        }
         $this->assertEquals(PurchaseOrder::STATUS_APPROVED, $po->fresh()->status);
+        $this->actingAs($admin);
 
         $poItem = $po->items()->firstOrFail();
         $this->actingAs($admin)->post(route('procurement.grn.store', $po), [

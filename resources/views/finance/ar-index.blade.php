@@ -4,6 +4,11 @@
 @section('subtitle', 'Penagihan termin proyek berdasarkan progres terverifikasi & kontrak sewa alat')
 
 @section('content')
+@include('partials.module-tabs', ['tabs' => [
+    ['label' => 'Cost Control Proyek', 'url' => route('finance.cost-control.index'), 'active' => false, 'visible' => auth()->user()?->hasPermission('finance.manage')],
+    ['label' => 'Hutang Vendor (AP)', 'url' => route('finance.ap.index'), 'active' => false, 'visible' => auth()->user()?->hasPermission('finance.manage')],
+    ['label' => 'Piutang & Termin (AR)', 'url' => route('finance.ar.index'), 'active' => true, 'visible' => auth()->user()?->hasPermission('finance.manage')],
+]])
 <div class="grid lg:grid-cols-3 gap-6">
     <div class="card p-5 bg-white h-fit">
         <h3 class="font-display font-bold text-base text-slate-900 mb-3">Buat Tagihan AR / Termin Baru</h3>

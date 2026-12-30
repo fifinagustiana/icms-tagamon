@@ -125,6 +125,56 @@ class ProcurementService
         });
     }
 
+    /**
+     * Direct shortcut: convert an approved Material Request straight into a Draft Purchase Order.
+     */
+    public function convertMrToPoDirect(MaterialRequest $mr, int $supplierId, User $actor, float $taxPercent = 11.0): PurchaseOrder
+    {
+        if ($mr->status !== MaterialRequest::STATUS_APPROVED) {
+            throw ValidationException::withMessages([
+                'status' => 'Hanya Material Request yang sudah approved yang dapat dibuatkan PO.',
+            ]);
+        }
+
+        $mr->loadMissing('items.material');
+        if ($mr->items->isEmpty()) {
+            throw ValidationException::withMessages([
+                'items' => 'Material Request tidak memiliki item untuk dijadikan PO.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($mr, $supplierId, $actor, $taxPercent) {
+            $items = $mr->items->map(function (MaterialRequestItem $item) {
+                $material = Material::findOrFail($item->material_id);
+
+                return [
+                    'material_id' => $material->id,
+                    'qty_ordered' => $item->qty_requested,
+                    'unit_price'  => (float) $material->harga,
+                ];
+            })->all();
+
+            $po = $this->createPurchaseOrder(
+                [
+                    'proyek_id'    => $mr->proyek_id,
+                    'supplier_id'  => $supplierId,
+                    'warehouse_id' => $mr->warehouse_id,
+                    'tanggal'      => now()->toDateString(),
+                    'expected_date' => $mr->needed_date?->toDateString(),
+                    'tax_percent'  => $taxPercent,
+                    'notes'        => "Konversi langsung dari {$mr->no_mr}",
+                ],
+                $items,
+                $actor
+            );
+
+            $mr->update(['status' => MaterialRequest::STATUS_CONVERTED]);
+            $this->auditService->log('purchase_order.converted_directly_from_mr', $po, null, ['mr_id' => $mr->id], $po->proyek_id, $actor);
+
+            return $po;
+        });
+    }
+
     public function createQuotation(PurchaseRequisition $pr, array $header, array $items, User $actor): SupplierQuotation
     {
         return DB::transaction(function () use ($pr, $header, $items, $actor) {

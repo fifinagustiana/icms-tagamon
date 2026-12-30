@@ -4,6 +4,11 @@
 @section('subtitle', 'Kelola klasifikasi dan kelompok material')
 
 @section('content')
+@include('partials.module-tabs', ['tabs' => [
+    ['label' => 'Data Material', 'url' => route('data-material.index'), 'active' => false, 'visible' => auth()->user()?->hasPermission('master.material.view') || auth()->user()?->hasPermission('master.material.manage')],
+    ['label' => 'Kategori Material', 'url' => route('kategori-material.index'), 'active' => true, 'visible' => auth()->user()?->hasPermission('master.category.view') || auth()->user()?->hasPermission('master.category.manage')],
+    ['label' => 'Supplier / Vendor', 'url' => route('data-supplier.index'), 'active' => false, 'visible' => auth()->user()?->hasPermission('master.supplier.view') || auth()->user()?->hasPermission('master.supplier.manage')],
+]])
 <div class="flex flex-col sm:flex-row sm:items-center gap-3 mb-5">
     <form method="GET" class="w-full sm:w-auto">
         <div class="flex items-center gap-2 bg-white border-2 border-[#E2E8F0] focus-within:border-[#DC2626] rounded-xl px-3.5 py-2 w-full sm:w-64 shadow-[2px_2px_0px_rgba(45,35,33,0.05)]">

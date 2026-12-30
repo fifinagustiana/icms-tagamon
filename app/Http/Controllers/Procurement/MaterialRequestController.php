@@ -120,6 +120,28 @@ class MaterialRequestController extends Controller
             ->with('success', "MR {$mr->no_mr} dikonversi menjadi Purchase Requisition {$pr->no_pr}.");
     }
 
+    public function convertMrToPo(Request $request, MaterialRequest $mr)
+    {
+        if (! $request->user()->canAccessProyek($mr->proyek_id)) {
+            abort(403);
+        }
+
+        $data = $request->validate([
+            'supplier_id' => ['required', 'exists:suppliers,id'],
+            'tax_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
+        ]);
+
+        $po = $this->procurementService->convertMrToPoDirect(
+            $mr,
+            (int) $data['supplier_id'],
+            $request->user(),
+            (float) ($data['tax_percent'] ?? 11)
+        );
+
+        return redirect()->route('procurement.po.show', $po)
+            ->with('success', "PO {$po->no_po} berhasil dibuat langsung dari {$mr->no_mr}.");
+    }
+
     public function storeQuotation(Request $request, PurchaseRequisition $pr)
     {
         if (! $request->user()->canAccessProyek($pr->proyek_id)) {

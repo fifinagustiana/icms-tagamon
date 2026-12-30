@@ -4,6 +4,11 @@
 @section('subtitle', 'Pengawasan keselamatan kerja (K3), temuan lapangan, dan tindak lanjut ketidaksesuaian mutu')
 
 @section('content')
+@include('partials.module-tabs', ['tabs' => [
+    ['label' => 'Daily Report', 'url' => route('execution.daily-reports.index'), 'active' => false, 'visible' => true],
+    ['label' => 'Verifikasi Progres Fisik', 'url' => route('execution.progress.index'), 'active' => false, 'visible' => true],
+    ['label' => 'Inspeksi K3 / HSE', 'url' => route('execution.hse-ncr.index'), 'active' => true, 'visible' => true],
+]])
 <div class="grid lg:grid-cols-2 gap-6 mb-6">
     <!-- HSE FORM -->
     <div class="card p-5 bg-white">

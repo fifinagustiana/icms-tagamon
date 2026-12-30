@@ -25,8 +25,7 @@ class Phase3EngineeringTest extends TestCase
     private Proyek $proyek;
     private User $engineer;
     private User $outsiderEngineer;
-    private User $finance;
-    private User $director;
+    private User $pm;
     private Material $material;
 
     protected function setUp(): void
@@ -48,11 +47,9 @@ class Phase3EngineeringTest extends TestCase
         $this->outsiderEngineer = User::factory()->create(['is_active' => true]);
         $this->outsiderEngineer->roles()->attach(Role::where('code', 'site_engineer')->firstOrFail());
 
-        $this->finance = User::factory()->create(['is_active' => true]);
-        $this->finance->roles()->attach(Role::where('code', 'finance_controller')->firstOrFail());
-
-        $this->director = User::factory()->create(['is_active' => true]);
-        $this->director->roles()->attach(Role::where('code', Role::PROJECT_DIRECTOR)->firstOrFail());
+        $this->pm = User::factory()->create(['is_active' => true]);
+        $this->pm->roles()->attach(Role::where('code', 'project_manager')->firstOrFail());
+        app(AccessControlService::class)->assignUserToProject($this->pm, $this->proyek, 'Project Manager');
 
         $kat = KategoriMaterial::create(['nama' => 'Agregat']);
         $this->material = Material::create([
@@ -118,20 +115,16 @@ class Phase3EngineeringTest extends TestCase
 
         $this->assertEquals(50000000.00, (float) $v1->fresh()->total_anggaran);
 
-        // 3. Submit v1 for approval -> Finance -> Director
+        // 3. Submit v1 for approval -> 1-step PM approval
         $this->actingAs($this->engineer)->post(route('engineering.rab.versions.submit', $v1))->assertRedirect();
 
         $approval1 = ApprovalRequest::where('approvable_type', BudgetVersion::class)
             ->where('approvable_id', $v1->id)
             ->firstOrFail();
 
-        $this->actingAs($this->finance)->post(route('core.approvals.act', $approval1), [
+        $this->actingAs($this->pm)->post(route('core.approvals.act', $approval1), [
             'decision' => 'approved',
-            'comment'  => 'OK Finance',
-        ]);
-        $this->actingAs($this->director)->post(route('core.approvals.act', $approval1), [
-            'decision' => 'approved',
-            'comment'  => 'OK Director',
+            'comment'  => 'OK PM',
         ]);
 
         $v1->refresh();
@@ -172,14 +165,13 @@ class Phase3EngineeringTest extends TestCase
 
         $this->assertEquals(64000000.00, (float) $v2->fresh()->total_anggaran);
 
-        // Submit & approve v2 -> v1 becomes superseded, v2 becomes approved
+        // Submit & approve v2 (1-step PM) -> v1 becomes superseded, v2 becomes approved
         $this->actingAs($this->engineer)->post(route('engineering.rab.versions.submit', $v2));
         $approval2 = ApprovalRequest::where('approvable_type', BudgetVersion::class)
             ->where('approvable_id', $v2->id)
             ->firstOrFail();
 
-        $this->actingAs($this->finance)->post(route('core.approvals.act', $approval2), ['decision' => 'approved']);
-        $this->actingAs($this->director)->post(route('core.approvals.act', $approval2), ['decision' => 'approved']);
+        $this->actingAs($this->pm)->post(route('core.approvals.act', $approval2), ['decision' => 'approved']);
 
         $this->assertEquals(BudgetVersion::STATUS_SUPERSEDED, $v1->fresh()->status);
         $this->assertEquals(BudgetVersion::STATUS_APPROVED, $v2->fresh()->status);

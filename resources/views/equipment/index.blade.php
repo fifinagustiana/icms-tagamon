@@ -4,6 +4,10 @@
 @section('subtitle', 'Excavator, Bulldozer, Dump Truck, Vibro Roller & armada rental PT Tagamon Artha Selaras')
 
 @section('content')
+@include('partials.module-tabs', ['tabs' => [
+    ['label' => 'Master Armada Alat', 'url' => route('equipment.index'), 'active' => true, 'visible' => auth()->user()?->hasPermission('equipment.manage')],
+    ['label' => 'Penugasan, Sewa & Log Operasi', 'url' => route('equipment.operations.index'), 'active' => false, 'visible' => auth()->user()?->hasPermission('equipment.manage')],
+]])
 <div class="grid lg:grid-cols-3 gap-6">
     <div class="space-y-5">
         <div class="card p-5 bg-white">

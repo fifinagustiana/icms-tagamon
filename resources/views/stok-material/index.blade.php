@@ -4,6 +4,12 @@
 @section('subtitle', 'Pantau ketersediaan stok seluruh material gudang')
 
 @section('content')
+@include('partials.module-tabs', ['tabs' => [
+    ['label' => 'Monitoring Stok', 'url' => route('stok-material.index'), 'active' => true, 'visible' => auth()->user()?->hasPermission('logistics.stock.view')],
+    ['label' => 'Multi-Gudang', 'url' => route('logistics.warehouses.index'), 'active' => false, 'visible' => auth()->user()?->hasPermission('logistics.warehouse.manage')],
+    ['label' => 'Stock Opname', 'url' => route('logistics.opnames.index'), 'active' => false, 'visible' => auth()->user()?->hasPermission('logistics.opname.manage')],
+    ['label' => 'Inventory Ledger', 'url' => route('logistics.ledger.index'), 'active' => false, 'visible' => auth()->user()?->hasPermission('logistics.stock.view')],
+]])
 <div class="grid sm:grid-cols-3 gap-4 mb-6">
     <div class="card p-5 bg-[#FFFBEB] border-2 border-[#FDE68A]">
         <div class="flex items-center justify-between">

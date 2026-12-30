@@ -4,6 +4,11 @@
 @section('subtitle', 'Laporan harian lapangan yang harus diverifikasi sebelum menjadi dasar progres resmi')
 
 @section('content')
+@include('partials.module-tabs', ['tabs' => [
+    ['label' => 'Daily Report', 'url' => route('execution.daily-reports.index'), 'active' => true, 'visible' => true],
+    ['label' => 'Verifikasi Progres Fisik', 'url' => route('execution.progress.index'), 'active' => false, 'visible' => true],
+    ['label' => 'Inspeksi K3 / HSE', 'url' => route('execution.hse-ncr.index'), 'active' => false, 'visible' => true],
+]])
 <div class="grid lg:grid-cols-3 gap-6">
     @if(auth()->user()?->hasPermission('execution.manage'))
         <div class="card p-5 bg-white h-fit">

@@ -4,6 +4,11 @@
 @section('subtitle', 'Buat PO langsung atau dari Quotation, ajukan approval berjenjang, dan pantau penerimaan')
 
 @section('content')
+@include('partials.module-tabs', ['tabs' => [
+    ['label' => 'Permintaan Material (MR)', 'url' => route('procurement.mr.index'), 'active' => false, 'visible' => auth()->user()?->hasPermission('procurement.mr.manage') || auth()->user()?->hasPermission('procurement.manage')],
+    ['label' => 'Purchase Order (PO)', 'url' => route('procurement.po.index'), 'active' => true, 'visible' => auth()->user()?->hasPermission('procurement.manage')],
+    ['label' => 'Penerimaan & QC (GRN)', 'url' => route('procurement.grn.index'), 'active' => false, 'visible' => auth()->user()?->hasPermission('procurement.manage') || auth()->user()?->hasPermission('procurement.qc.inspect')],
+]])
 <div class="grid lg:grid-cols-3 gap-6">
     <div class="card p-5 bg-white h-fit">
         <h3 class="font-display font-bold text-base text-slate-900 mb-3">Buat Purchase Order Baru</h3>

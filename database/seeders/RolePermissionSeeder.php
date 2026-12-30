@@ -78,65 +78,71 @@ class RolePermissionSeeder extends Seeder
 
         $rolesConfig = [
             Role::SUPER_ADMIN => [
-                'name' => 'Super Admin',
-                'description' => 'Akses penuh seluruh modul, konfigurasi akses, dan seluruh proyek.',
+                'name' => 'Admin Sistem',
+                'description' => 'Akses penuh seluruh modul, manajemen user & role, data master, dan seluruh proyek.',
                 'is_system' => true,
                 'permissions' => $allPermissionIds,
             ],
             Role::PROJECT_DIRECTOR => [
                 'name' => 'Project Director',
-                'description' => 'Direktur proyek dengan visibilitas lintas proyek dan approval level eksekutif.',
-                'is_system' => true,
+                'description' => 'Role legacy eksekutif (opsional; tugasnya telah dikonsolidasikan ke Project Manager).',
+                'is_system' => false,
                 'permissions' => $this->pickIds($permissionsByCode, [
                     'core.approvals.view', 'core.approvals.act', 'core.audit.view', 'core.documents.view',
                     'projects.view_all', 'projects.view', 'projects.create', 'projects.update',
                     'master.material.view', 'master.category.view', 'master.supplier.view',
                     'logistics.stock.view', 'logistics.inbound.view', 'logistics.outbound.view',
-                    'execution.verify',
+                    'execution.verify', 'finance.manage',
                     'reports.view', 'reports.export',
                 ]),
             ],
             'project_manager' => [
                 'name' => 'Project Manager',
-                'description' => 'Manajer proyek yang bertanggung jawab atas operasional proyek yang ditugaskan.',
+                'description' => 'Memimpin proyek & kontrak, menyetujui RAB/MR/PO/progres, serta memantau Cost Control & Keuangan.',
                 'is_system' => true,
                 'permissions' => $this->pickIds($permissionsByCode, [
-                    'core.approvals.view', 'core.approvals.act', 'core.documents.view', 'core.documents.manage',
-                    'projects.view', 'projects.update',
+                    'core.approvals.view', 'core.approvals.act', 'core.audit.view',
+                    'core.documents.view', 'core.documents.manage',
+                    'projects.view', 'projects.create', 'projects.update',
                     'master.material.view', 'master.category.view', 'master.supplier.view',
                     'logistics.stock.view', 'logistics.inbound.view', 'logistics.outbound.view', 'logistics.outbound.create',
-                    'engineering.manage', 'procurement.mr.manage', 'execution.manage', 'execution.verify',
+                    'engineering.manage', 'procurement.mr.manage',
+                    'execution.manage', 'execution.verify',
+                    'finance.manage',
                     'reports.view', 'reports.export',
                 ]),
             ],
             'site_engineer' => [
-                'name' => 'Site Engineer',
-                'description' => 'Engineer lapangan dengan akses proyek yang ditugaskan untuk monitoring, permintaan & laporan.',
-                'is_system' => false,
+                'name' => 'Site Engineer / Lapangan',
+                'description' => 'Perencanaan WBS/BOQ/RAB/Jadwal, permintaan material (MR), laporan harian, progres fisik & K3/HSE.',
+                'is_system' => true,
                 'permissions' => $this->pickIds($permissionsByCode, [
                     'core.approvals.view', 'core.documents.view', 'core.documents.manage',
                     'projects.view',
                     'master.material.view', 'master.category.view',
                     'logistics.stock.view', 'logistics.outbound.view', 'logistics.outbound.create',
-                    'engineering.manage', 'procurement.mr.manage', 'execution.manage',
+                    'engineering.manage', 'procurement.mr.manage', 'procurement.qc.inspect',
+                    'execution.manage',
                     'reports.view',
                 ]),
             ],
             'warehouse_admin' => [
-                'name' => 'Warehouse Admin',
-                'description' => 'Admin gudang & logistik material harian.',
-                'is_system' => false,
+                'name' => 'Staff Gudang & Pengadaan',
+                'description' => 'Pengadaan (PO, GRN, QC), multi-gudang, stok, mutasi masuk/keluar/reversal, opname & armada alat berat.',
+                'is_system' => true,
                 'permissions' => $this->pickIds($permissionsByCode, [
-                    'core.documents.view', 'core.documents.manage',
+                    'core.approvals.view', 'core.documents.view', 'core.documents.manage',
                     'projects.view',
                     'master.material.view', 'master.material.manage',
                     'master.category.view', 'master.category.manage',
-                    'master.supplier.view',
+                    'master.supplier.view', 'master.supplier.manage',
                     'logistics.stock.view', 'logistics.inbound.view', 'logistics.inbound.create',
                     'logistics.outbound.view', 'logistics.outbound.create',
                     'logistics.warehouse.manage', 'logistics.reserve.manage',
                     'logistics.issue.manage', 'logistics.return.manage',
                     'logistics.opname.manage', 'logistics.reverse',
+                    'procurement.mr.manage', 'procurement.manage', 'procurement.qc.inspect',
+                    'equipment.manage',
                     'reports.view', 'reports.export',
                 ]),
             ],
@@ -207,14 +213,14 @@ class RolePermissionSeeder extends Seeder
             $rolesByCode[$code] = $role;
         }
 
-        // Default Approval Workflows
+        // Streamlined 1-Step PM Approval Workflows for Capstone Usability
         $workflows = [
             [
                 'code' => 'material_request_approval',
                 'name' => 'Persetujuan Permintaan Material Site',
                 'document_type' => 'MaterialRequest',
                 'steps' => [
-                    ['step_order' => 1, 'step_name' => 'Review Project Manager', 'role_code' => 'project_manager', 'min_amount' => 0],
+                    ['step_order' => 1, 'step_name' => 'Persetujuan Project Manager', 'role_code' => 'project_manager', 'min_amount' => 0],
                 ],
             ],
             [
@@ -222,27 +228,23 @@ class RolePermissionSeeder extends Seeder
                 'name' => 'Persetujuan Purchase Order (PO)',
                 'document_type' => 'PurchaseOrder',
                 'steps' => [
-                    ['step_order' => 1, 'step_name' => 'Verifikasi Project Manager', 'role_code' => 'project_manager', 'min_amount' => 0],
-                    ['step_order' => 2, 'step_name' => 'Kontrol Anggaran Finance', 'role_code' => 'finance_controller', 'min_amount' => 10000000],
-                    ['step_order' => 3, 'step_name' => 'Otorisasi Project Director', 'role_code' => 'project_director', 'min_amount' => 50000000],
+                    ['step_order' => 1, 'step_name' => 'Persetujuan Project Manager', 'role_code' => 'project_manager', 'min_amount' => 0],
                 ],
             ],
             [
                 'code' => 'budget_revision_approval',
-                'name' => 'Persetujuan Revisi Anggaran / RAB',
+                'name' => 'Persetujuan Anggaran / RAB Proyek',
                 'document_type' => 'BudgetVersion',
                 'steps' => [
-                    ['step_order' => 1, 'step_name' => 'Verifikasi Finance Controller', 'role_code' => 'finance_controller', 'min_amount' => 0],
-                    ['step_order' => 2, 'step_name' => 'Approval Project Director', 'role_code' => 'project_director', 'min_amount' => 0],
+                    ['step_order' => 1, 'step_name' => 'Persetujuan Project Manager', 'role_code' => 'project_manager', 'min_amount' => 0],
                 ],
             ],
             [
                 'code' => 'contract_addendum_approval',
-                'name' => 'Persetujuan Addendum / CCO Kontrak',
+                'name' => 'Persetujuan Addendum Kontrak',
                 'document_type' => 'ContractAddendum',
                 'steps' => [
-                    ['step_order' => 1, 'step_name' => 'Review Project Manager', 'role_code' => 'project_manager', 'min_amount' => 0],
-                    ['step_order' => 2, 'step_name' => 'Otorisasi Project Director', 'role_code' => 'project_director', 'min_amount' => 0],
+                    ['step_order' => 1, 'step_name' => 'Persetujuan Project Manager', 'role_code' => 'project_manager', 'min_amount' => 0],
                 ],
             ],
         ];
@@ -256,6 +258,11 @@ class RolePermissionSeeder extends Seeder
                     'is_active' => true,
                 ]
             );
+
+            $maxOrder = count($wf['steps']);
+            ApprovalStep::where('workflow_id', $workflow->id)
+                ->where('step_order', '>', $maxOrder)
+                ->delete();
 
             foreach ($wf['steps'] as $step) {
                 ApprovalStep::updateOrCreate(

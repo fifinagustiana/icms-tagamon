@@ -50,15 +50,12 @@ php artisan storage:link || true
 # Run schema migrations safely
 php artisan migrate --force
 
-# Seed initial ICMS data only when users table is empty (or when RUN_SEED=true)
-USER_COUNT=$(php -r '
-    require "vendor/autoload.php";
-    $app = require "bootstrap/app.php";
-    $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
-    try { echo App\Models\User::count(); } catch (Throwable $e) { echo "0"; }
-')
+# Always ensure streamlined 4-role permissions, 1-step approval workflows, and 4 demo accounts stay synced
+php artisan db:seed --class=RolePermissionSeeder --force
+php artisan db:seed --class=EnterpriseDemoUserSeeder --force
 
-if [ "${USER_COUNT}" = "0" ] || [ "${RUN_SEED}" = "true" ]; then
+# Seed initial ICMS demo dataset only when database has no projects yet (or when RUN_SEED=true)
+if [ "${RUN_SEED}" = "true" ] || [ "$(php -r 'require "vendor/autoload.php"; $app = require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); try { echo App\Models\Proyek::count(); } catch (Throwable $e) { echo "0"; }')" = "0" ]; then
     echo "Seeding initial ICMS data..."
     php artisan db:seed --force
 fi

@@ -4,6 +4,12 @@
 @section('subtitle', 'Audit fisik persediaan dan penyesuaian saldo resmi melalui transaksi adjustment')
 
 @section('content')
+@include('partials.module-tabs', ['tabs' => [
+    ['label' => 'Monitoring Stok', 'url' => route('stok-material.index'), 'active' => false, 'visible' => auth()->user()?->hasPermission('logistics.stock.view')],
+    ['label' => 'Multi-Gudang', 'url' => route('logistics.warehouses.index'), 'active' => false, 'visible' => auth()->user()?->hasPermission('logistics.warehouse.manage')],
+    ['label' => 'Stock Opname', 'url' => route('logistics.opnames.index'), 'active' => true, 'visible' => auth()->user()?->hasPermission('logistics.opname.manage')],
+    ['label' => 'Inventory Ledger', 'url' => route('logistics.ledger.index'), 'active' => false, 'visible' => auth()->user()?->hasPermission('logistics.stock.view')],
+]])
 <div class="grid lg:grid-cols-3 gap-6">
     <div class="card p-5 bg-white h-fit">
         <h3 class="font-display font-bold text-base text-slate-900 mb-3">Buat Draft Stock Opname</h3>

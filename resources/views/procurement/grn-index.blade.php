@@ -4,6 +4,11 @@
 @section('subtitle', 'Daftar penerimaan barang PO yang menunggu maupun sudah selesai inspeksi QC')
 
 @section('content')
+@include('partials.module-tabs', ['tabs' => [
+    ['label' => 'Permintaan Material (MR)', 'url' => route('procurement.mr.index'), 'active' => false, 'visible' => auth()->user()?->hasPermission('procurement.mr.manage') || auth()->user()?->hasPermission('procurement.manage')],
+    ['label' => 'Purchase Order (PO)', 'url' => route('procurement.po.index'), 'active' => false, 'visible' => auth()->user()?->hasPermission('procurement.manage')],
+    ['label' => 'Penerimaan & QC (GRN)', 'url' => route('procurement.grn.index'), 'active' => true, 'visible' => auth()->user()?->hasPermission('procurement.manage') || auth()->user()?->hasPermission('procurement.qc.inspect')],
+]])
 <div class="card table-wrap overflow-x-auto bg-white">
     <table>
         <thead>
